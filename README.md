@@ -17,6 +17,8 @@ into a single review.
 - Node.js 22 or newer
 - npm 11 or newer
 - PostgreSQL 17 or a compatible supported PostgreSQL version
+- Forge CLI 16 or newer, using a Node.js patch version accepted by that CLI, when
+  registering, validating, or deploying the Jira app
 
 ## Development commands
 
@@ -70,4 +72,39 @@ npm run test
 npm run typecheck
 ```
 
-Forge configuration will be added in a later implementation milestone.
+## Forge Jira project page
+
+The root `manifest.yml` registers `apps/frontend/dist` as a Custom UI Jira project page
+and connects it to the remote API through Forge Remote. The frontend reads the current
+project from Forge context and checks `GET /health` through the configured remote.
+
+Install and authenticate the Forge CLI, then register this source tree once:
+
+```bash
+npm install --global @forge/cli@latest
+forge login
+forge register Conforge
+```
+
+At the time of this setup, Forge CLI 16 requires Node.js `^22.23.4`, `^24.22.1`, or
+`>=26.12.1`; its supported patch range is stricter than the application build itself.
+
+`forge register` replaces the all-zero app ID in `manifest.yml` with the app ID owned by
+your Atlassian developer account. Do not run it again for an already registered app.
+
+Forge remotes require a publicly reachable HTTPS API. Set the manifest variable to the
+deployed API origin (without a trailing path), then lint and deploy:
+
+```bash
+export CONFORGE_API_BASE_URL=https://api.your-domain.example
+npm run forge:lint
+npm run forge:deploy
+forge install --product jira --site your-site.atlassian.net
+```
+
+The checked-in `https://api.example.com` value is only a syntactically valid placeholder;
+it will not serve the app. The `read:jira-work` and `read:app-user-token` scopes provision
+the user-authorized Jira token that the remote API will consume. Teamwork Graph scopes
+will be added alongside the first graph query so the app requests only data it uses.
+The remote declares that PostgreSQL stores in-scope end-user data; regional remote URLs
+and realm migration support will be required before claiming Forge data-residency pinning.

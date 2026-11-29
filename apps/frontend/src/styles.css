@@ -1,0 +1,197 @@
+:root {
+  color: var(--ds-text, #172b4d);
+  background: var(--ds-surface, #ffffff);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(
+      circle at top right,
+      color-mix(in srgb, #0c66e4 10%, transparent),
+      transparent 38%
+    ),
+    var(--ds-surface, #ffffff);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.app-shell {
+  width: min(1180px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px clamp(24px, 5vw, 64px) 64px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 40px;
+}
+
+.eyebrow,
+.card-label {
+  margin: 0 0 8px;
+  color: var(--ds-text-subtlest, #626f86);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 8px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+h2 {
+  margin-bottom: 8px;
+  font-size: 1.25rem;
+}
+
+.subtitle,
+.card p,
+.state-panel p {
+  color: var(--ds-text-subtle, #44546f);
+  line-height: 1.6;
+}
+
+.subtitle {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+}
+
+.project-badge {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--ds-text-selected, #0c66e4);
+  background: var(--ds-background-selected, #e9f2ff);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.state-panel,
+.card {
+  border: 1px solid var(--ds-border, #dcdfe4);
+  border-radius: 16px;
+  background: var(--ds-surface-raised, #ffffff);
+  box-shadow: var(--ds-shadow-raised, 0 8px 24px rgb(9 30 66 / 0.08));
+}
+
+.state-panel {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 180px;
+  padding: 32px;
+}
+
+.state-panel h2,
+.state-panel p,
+.card p {
+  margin-bottom: 0;
+}
+
+.state-panel--error {
+  border-color: var(--ds-border-danger, #e2483d);
+  background: var(--ds-background-danger, #ffeceb);
+  box-shadow: none;
+}
+
+.hint {
+  margin-top: 8px !important;
+  font-size: 0.875rem;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ds-border, #dcdfe4);
+  border-top-color: var(--ds-border-selected, #0c66e4);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 20px;
+}
+
+.card {
+  min-height: 220px;
+  padding: 28px;
+}
+
+.card--primary {
+  border-top: 4px solid var(--ds-border-selected, #0c66e4);
+}
+
+.card--primary h2 {
+  font-size: 2rem;
+}
+
+.status-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--ds-icon-success, #22a06b);
+  box-shadow: 0 0 0 4px color-mix(in srgb, #22a06b 15%, transparent);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell {
+    padding-top: 28px;
+  }
+
+  .page-header {
+    flex-direction: column;
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.8s;
+  }
+}

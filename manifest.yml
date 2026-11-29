@@ -1,0 +1,43 @@
+app:
+  # `forge register Conforge` replaces this placeholder with the registered app ID.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+
+modules:
+  jira:projectPage:
+    - key: conforge-project-page
+      resource: conforge-ui
+      resolver:
+        endpoint: conforge-api
+      title: Conforge
+      layout: blank
+  endpoint:
+    - key: conforge-api
+      remote: conforge-api
+      auth:
+        appUserToken:
+          enabled: true
+
+resources:
+  - key: conforge-ui
+    path: apps/frontend/dist
+
+permissions:
+  scopes:
+    - read:app-user-token
+    - read:jira-work
+
+remotes:
+  - key: conforge-api
+    baseUrl: ${CONFORGE_API_BASE_URL}
+    operations:
+      - compute
+      - storage
+    storage:
+      inScopeEUD: true
+
+environment:
+  variables:
+    - key: CONFORGE_API_BASE_URL
+      default: https://api.example.com
