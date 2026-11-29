@@ -8,6 +8,11 @@ export { appInstallations } from "./database/schema/index.js";
 export { AppError } from "./errors/app-error.js";
 export { createJiraVersionClient, type ListProjectVersions } from "./jira/versions.js";
 export {
+  createJiraIncomingBlockerClient,
+  type JiraIncomingBlockerSnapshot,
+  type ResolveJiraIncomingBlockers,
+} from "./jira/blockers.js";
+export {
   createJiraReleaseWorkClient,
   type JiraReleaseWorkSnapshot,
   type LoadJiraReleaseWork,

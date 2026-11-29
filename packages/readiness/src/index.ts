@@ -10,8 +10,15 @@ export interface JiraReleaseIssueEvidence {
   statusCategoryKey: string;
 }
 
+export interface JiraIncomingBlockerEvidence {
+  assignee: { accountId?: string; displayName: string } | null;
+  id: string;
+  key: string;
+  statusCategoryKey: string;
+}
+
 export interface ReadinessFinding {
-  category: "RELEASE_WORK" | "REQUIRED_VERIFICATION";
+  category: "RELEASE_WORK" | "INCOMING_BLOCKER" | "REQUIRED_VERIFICATION";
   contact?: {
     accountId?: string;
     displayName: string;
@@ -30,7 +37,7 @@ export interface ReadinessFinding {
 
 export interface SourceCoverage {
   checkedItemCount: number;
-  source: "JIRA_RELEASE_WORK" | "JIRA_REQUIRED_VERIFICATION";
+  source: "JIRA_RELEASE_WORK" | "JIRA_INCOMING_BLOCKERS" | "JIRA_REQUIRED_VERIFICATION";
   status: CoverageStatus;
   summary: string;
 }
@@ -43,6 +50,13 @@ export interface JiraReleaseRuleResult {
 export interface EvaluateJiraReleaseRulesInput {
   issues: JiraReleaseIssueEvidence[];
   siteUrl: string;
+}
+
+export interface EvaluateJiraIncomingBlockerRulesInput {
+  blockers: JiraIncomingBlockerEvidence[];
+  siteUrl: string;
+  uniqueTargetCount: number;
+  unverifiedTargetCount: number;
 }
 
 export interface DetermineReadinessInput {
@@ -78,7 +92,10 @@ function evidenceUrl(siteUrl: URL, issueKey: string): string {
 }
 
 function issueDetails(
-  issue: JiraReleaseIssueEvidence,
+  issue: {
+    assignee: { accountId?: string; displayName: string } | null;
+    key: string;
+  },
   siteUrl: URL,
 ): Pick<ReadinessFinding, "contact" | "evidence"> {
   return {
@@ -96,6 +113,18 @@ function issueDetails(
       url: evidenceUrl(siteUrl, issue.key),
     },
   };
+}
+
+function blockerCoverageSummary(verifiedCount: number, unverifiedCount: number): string {
+  if (unverifiedCount > 0) {
+    return `${verifiedCount} incoming blocker target${verifiedCount === 1 ? "" : "s"} verified; ${unverifiedCount} could not be verified`;
+  }
+
+  if (verifiedCount === 0) {
+    return "No incoming blocker links found";
+  }
+
+  return `${verifiedCount} incoming blocker target${verifiedCount === 1 ? "" : "s"} verified`;
 }
 
 function isDone(issue: JiraReleaseIssueEvidence): boolean {
@@ -182,6 +211,48 @@ export function evaluateJiraReleaseRules(
         source: "JIRA_REQUIRED_VERIFICATION",
         status: "COMPLETE",
         summary: issueCountSummary(requiredIssues.length, "required verification"),
+      },
+    ],
+    findings: findings.sort(compareFindings),
+  };
+}
+
+export function evaluateJiraIncomingBlockerRules(
+  input: EvaluateJiraIncomingBlockerRulesInput,
+): JiraReleaseRuleResult {
+  const siteUrl = parseSiteUrl(input.siteUrl);
+  const blockerIds = new Set(input.blockers.map((blocker) => blocker.id));
+
+  if (
+    blockerIds.size !== input.blockers.length ||
+    input.uniqueTargetCount !== input.blockers.length + input.unverifiedTargetCount ||
+    input.uniqueTargetCount < 0 ||
+    input.unverifiedTargetCount < 0 ||
+    !Number.isInteger(input.uniqueTargetCount) ||
+    !Number.isInteger(input.unverifiedTargetCount)
+  ) {
+    throw new TypeError("Incoming blocker evidence counts are inconsistent");
+  }
+
+  const findings: ReadinessFinding[] = input.blockers
+    .filter((blocker) => blocker.statusCategoryKey.toLowerCase() !== DONE_STATUS_CATEGORY)
+    .map((blocker) => ({
+      category: "INCOMING_BLOCKER",
+      ...issueDetails(blocker, siteUrl),
+      id: `jira.incoming_blocker.open:${blocker.id}`,
+      nextAction: `Resolve ${blocker.key} or remove the blocking relationship before releasing.`,
+      ruleId: "jira.incoming_blocker.open",
+      severity: "BLOCKING",
+      summary: `${blocker.key} is blocking this release and is not complete.`,
+    }));
+
+  return {
+    coverage: [
+      {
+        checkedItemCount: input.blockers.length,
+        source: "JIRA_INCOMING_BLOCKERS",
+        status: input.unverifiedTargetCount > 0 ? "INCOMPLETE" : "COMPLETE",
+        summary: blockerCoverageSummary(input.blockers.length, input.unverifiedTargetCount),
       },
     ],
     findings: findings.sort(compareFindings),

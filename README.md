@@ -84,6 +84,12 @@ review, and releases with no visible work or no required verification as needing
 findings use stable IDs and safe Jira evidence links, with blocking findings taking precedence
 over review findings and incomplete source coverage.
 
+Incoming Jira dependencies are resolved separately under the caller's user token. Conforge
+supports incoming links of the standard `Blocks` type, deduplicates shared targets, and bounds
+parallel requests and the total scan. A verified target outside Jira's Done category blocks the
+release. Targets that are inaccessible, malformed, timed out, or beyond the scan cap are counted
+only as incomplete coverage so their issue identities are not disclosed.
+
 Useful individual commands:
 
 ```bash
