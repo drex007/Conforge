@@ -78,6 +78,12 @@ It verifies the selected version belongs to the requested project, then uses Jir
 JQL cursor pagination to load only status categories, labels, assignees, issue-security
 presence, and direct issue-link references. Raw issue responses are not persisted.
 
+The readiness package evaluates that normalized evidence with deterministic rules. It marks
+incomplete `conforge-required` issues as blocking, other unfinished release work as needing
+review, and releases with no visible work or no required verification as needing review. Rule
+findings use stable IDs and safe Jira evidence links, with blocking findings taking precedence
+over review findings and incomplete source coverage.
+
 Useful individual commands:
 
 ```bash
