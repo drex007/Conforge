@@ -16,12 +16,26 @@ into a single review.
 
 - Node.js 22 or newer
 - npm 11 or newer
+- PostgreSQL 17 or a compatible supported PostgreSQL version
 
 ## Development commands
 
 ```bash
 npm install
 npm run check
+```
+
+Copy `.env.example` to `.env` and replace the example PostgreSQL credentials with your
+local development and test database credentials. The API requires `DATABASE_URL`; it
+does not create or administer the database server.
+
+You can verify the configured database connection from the API workspace:
+
+```bash
+set -a
+source .env
+set +a
+npm run db:check --workspace @conforge/api
 ```
 
 Useful individual commands:
@@ -34,5 +48,4 @@ npm run test
 npm run typecheck
 ```
 
-Local PostgreSQL and Forge configuration will be added in the next implementation
-milestones.
+Forge configuration will be added in a later implementation milestone.
