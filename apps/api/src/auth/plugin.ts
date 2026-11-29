@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import { AppError } from "../errors/app-error.js";
+import type { ListProjectVersions } from "../jira/versions.js";
+import { registerProjectVersionRoutes } from "../routes/project-versions.js";
 import { registerSessionRoute } from "../routes/session.js";
 import type { ForgeInvocationContext, VerifyForgeInvocation } from "./forge-fit.js";
 
@@ -22,6 +24,7 @@ export interface InstallationRegistration {
 export type RegisterInstallation = (installation: InstallationRegistration) => Promise<void>;
 
 export interface ForgeAuthPluginOptions {
+  listProjectVersions: ListProjectVersions;
   registerInstallation: RegisterInstallation;
   verifyForgeInvocation: VerifyForgeInvocation;
 }
@@ -74,5 +77,6 @@ export async function registerForgeProtectedRoutes(
     });
   });
 
+  registerProjectVersionRoutes(server, options.listProjectVersions);
   registerSessionRoute(server);
 }

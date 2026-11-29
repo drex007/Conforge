@@ -3,6 +3,7 @@ import { parseEnvironment } from "./config/environment.js";
 import { checkDatabaseConnection, createDatabasePool } from "./database/client.js";
 import { createInstallationRegistrar } from "./database/installations.js";
 import { createDatabase } from "./database/orm.js";
+import { createJiraVersionClient } from "./jira/versions.js";
 import { buildServer } from "./server.js";
 
 const environment = parseEnvironment();
@@ -16,6 +17,7 @@ const server = buildServer({
       environmentId: environment.FORGE_ENVIRONMENT_ID,
     }),
   },
+  listProjectVersions: createJiraVersionClient(),
   logLevel: environment.LOG_LEVEL,
   readinessProbe: async () => {
     await checkDatabaseConnection(pool);

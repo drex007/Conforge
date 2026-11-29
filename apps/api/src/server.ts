@@ -6,12 +6,14 @@ import type { Environment } from "./config/environment.js";
 import { registerErrorHandling } from "./errors/handler.js";
 import { createLoggerOptions } from "./logging/options.js";
 import { registerHealthRoutes, type ReadinessProbe } from "./routes/health.js";
+import type { ListProjectVersions } from "./jira/versions.js";
 
 export interface BuildServerOptions {
   forgeAuthentication: {
     registerInstallation: RegisterInstallation;
     verifyForgeInvocation: VerifyForgeInvocation;
   };
+  listProjectVersions: ListProjectVersions;
   logger?: FastifyServerOptions["logger"];
   logLevel?: Environment["LOG_LEVEL"];
   readinessProbe: ReadinessProbe;
@@ -27,7 +29,10 @@ export function buildServer(options: BuildServerOptions) {
 
   registerErrorHandling(server);
   registerHealthRoutes(server, options.readinessProbe);
-  server.register(registerForgeProtectedRoutes, options.forgeAuthentication);
+  server.register(registerForgeProtectedRoutes, {
+    ...options.forgeAuthentication,
+    listProjectVersions: options.listProjectVersions,
+  });
 
   return server;
 }

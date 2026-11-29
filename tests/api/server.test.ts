@@ -14,6 +14,7 @@ function createTestServer(readinessProbe: () => Promise<void> = async () => unde
         throw new Error("Forge authentication is not expected in health route tests");
       },
     },
+    listProjectVersions: async () => ({ versions: [] }),
     logger: false,
     readinessProbe,
   });

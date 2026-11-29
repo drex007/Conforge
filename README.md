@@ -68,6 +68,11 @@ public. Routes under `/api` validate the Forge Invocation Token and use its sign
 installation ID as the tenant boundary. API logs are structured JSON and redact Forge
 authentication and OAuth headers.
 
+`GET /api/projects/:projectKey/versions` uses the current Forge user's Jira token and the
+API base URL from the verified invocation token. It returns every project version through
+the shared release contract, following Jira pagination and preserving archive and release
+state for the version picker.
+
 Useful individual commands:
 
 ```bash

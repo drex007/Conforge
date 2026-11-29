@@ -28,6 +28,7 @@ describe("Forge authenticated routes", () => {
         registerInstallation: vi.fn(),
         verifyForgeInvocation: vi.fn(),
       },
+      listProjectVersions: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
@@ -49,6 +50,7 @@ describe("Forge authenticated routes", () => {
           throw new Error("JWT signature verification failed for key secret-key-id");
         }),
       },
+      listProjectVersions: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
@@ -72,6 +74,7 @@ describe("Forge authenticated routes", () => {
     const verifyForgeInvocation = vi.fn(async () => forgeContext);
     const server = buildServer({
       forgeAuthentication: { registerInstallation, verifyForgeInvocation },
+      listProjectVersions: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
@@ -107,6 +110,7 @@ describe("Forge authenticated routes", () => {
         }),
         verifyForgeInvocation: vi.fn(async () => forgeContext),
       },
+      listProjectVersions: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });

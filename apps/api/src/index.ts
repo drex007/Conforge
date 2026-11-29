@@ -6,3 +6,4 @@ export { createDatabase } from "./database/orm.js";
 export { createInstallationRegistrar } from "./database/installations.js";
 export { appInstallations } from "./database/schema/index.js";
 export { AppError } from "./errors/app-error.js";
+export { createJiraVersionClient, type ListProjectVersions } from "./jira/versions.js";
