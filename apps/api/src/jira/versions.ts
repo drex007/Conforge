@@ -34,7 +34,7 @@ export interface ListProjectVersionsInput {
   userToken: string;
 }
 
-interface ProjectVersion {
+export interface ProjectVersion {
   archived: boolean;
   id: string;
   name: string;

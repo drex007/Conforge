@@ -73,6 +73,11 @@ API base URL from the verified invocation token. It returns every project versio
 the shared release contract, following Jira pagination and preserving archive and release
 state for the version picker.
 
+The Jira adapter also provides an internal release-work snapshot for the assessment service.
+It verifies the selected version belongs to the requested project, then uses Jira enhanced
+JQL cursor pagination to load only status categories, labels, assignees, issue-security
+presence, and direct issue-link references. Raw issue responses are not persisted.
+
 Useful individual commands:
 
 ```bash
