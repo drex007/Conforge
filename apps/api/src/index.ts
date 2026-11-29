@@ -17,3 +17,8 @@ export {
   type JiraReleaseWorkSnapshot,
   type LoadJiraReleaseWork,
 } from "./jira/release-work.js";
+export {
+  createTeamworkGraphPullRequestClient,
+  type LinkedPullRequestSnapshot,
+  type LoadLinkedPullRequests,
+} from "./teamwork-graph/pull-requests.js";

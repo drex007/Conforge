@@ -90,6 +90,13 @@ parallel requests and the total scan. A verified target outside Jira's Done cate
 release. Targets that are inaccessible, malformed, timed out, or beyond the scan cap are counted
 only as incomplete coverage so their issue identities are not disclosed.
 
+Linked pull requests are loaded under the same caller identity with Teamwork Graph's curated
+`jiraWorkItemLinkedExternalPullRequests` query. Conforge pages each release issue, deduplicates
+shared pull requests, retains available requested-reviewer names, and treats open, draft, or
+unknown states as review findings. Merged and declined pull requests are not actionable. GraphQL
+partial errors, invalid pages, timeouts, and scan limits retain verified results while marking
+pull-request coverage incomplete.
+
 Useful individual commands:
 
 ```bash
@@ -134,7 +141,9 @@ forge install --product jira --site your-site.atlassian.net
 
 The checked-in `https://api.example.com` value is only a syntactically valid placeholder;
 it will not serve the app. The `read:jira-work` and `read:app-user-token` scopes provision
-the user-authorized Jira token that the remote API will consume. Teamwork Graph scopes
-will be added alongside the first graph query so the app requests only data it uses.
+the user-authorized token that the remote API consumes. Teamwork Graph pull-request discovery
+also requires `read:graph:issue:jira` and `read:graph:pull-request:external`, plus
+`read:graph:user:atlassian` for available reviewer names. After adding these scopes, upgrade an
+existing Forge installation so an administrator can grant them.
 The remote declares that PostgreSQL stores in-scope end-user data; regional remote URLs
 and realm migration support will be required before claiming Forge data-residency pinning.

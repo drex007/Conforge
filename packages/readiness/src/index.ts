@@ -17,12 +17,25 @@ export interface JiraIncomingBlockerEvidence {
   statusCategoryKey: string;
 }
 
+export type LinkedPullRequestStatus = "DECLINED" | "DRAFT" | "MERGED" | "OPEN" | "UNKNOWN";
+
+export interface LinkedPullRequestEvidence {
+  id: string;
+  reviewers: Array<{
+    approvalStatus: "APPROVED" | "NEEDSWORK" | "UNAPPROVED";
+    displayName: string;
+  }>;
+  status: LinkedPullRequestStatus;
+  title: string;
+  url: string | null;
+}
+
 export interface ReadinessFinding {
-  category: "RELEASE_WORK" | "INCOMING_BLOCKER" | "REQUIRED_VERIFICATION";
+  category: "RELEASE_WORK" | "INCOMING_BLOCKER" | "REQUIRED_VERIFICATION" | "LINKED_PULL_REQUEST";
   contact?: {
     accountId?: string;
     displayName: string;
-    role: "JIRA_ASSIGNEE";
+    role: "JIRA_ASSIGNEE" | "REQUESTED_REVIEWER";
   };
   evidence?: {
     label: string;
@@ -37,7 +50,11 @@ export interface ReadinessFinding {
 
 export interface SourceCoverage {
   checkedItemCount: number;
-  source: "JIRA_RELEASE_WORK" | "JIRA_INCOMING_BLOCKERS" | "JIRA_REQUIRED_VERIFICATION";
+  source:
+    | "JIRA_RELEASE_WORK"
+    | "JIRA_INCOMING_BLOCKERS"
+    | "JIRA_REQUIRED_VERIFICATION"
+    | "TEAMWORK_GRAPH_PULL_REQUESTS";
   status: CoverageStatus;
   summary: string;
 }
@@ -57,6 +74,13 @@ export interface EvaluateJiraIncomingBlockerRulesInput {
   siteUrl: string;
   uniqueTargetCount: number;
   unverifiedTargetCount: number;
+}
+
+export interface EvaluateLinkedPullRequestRulesInput {
+  incompleteIssueCount: number;
+  pullRequests: LinkedPullRequestEvidence[];
+  queriedIssueCount: number;
+  releaseIssueCount: number;
 }
 
 export interface DetermineReadinessInput {
@@ -125,6 +149,56 @@ function blockerCoverageSummary(verifiedCount: number, unverifiedCount: number):
   }
 
   return `${verifiedCount} incoming blocker target${verifiedCount === 1 ? "" : "s"} verified`;
+}
+
+function pullRequestCoverageSummary(
+  pullRequestCount: number,
+  incompleteIssueCount: number,
+): string {
+  if (incompleteIssueCount > 0) {
+    return `${pullRequestCount} linked pull request${pullRequestCount === 1 ? "" : "s"} found; evidence incomplete for ${incompleteIssueCount} release issue${incompleteIssueCount === 1 ? "" : "s"}`;
+  }
+
+  if (pullRequestCount === 0) {
+    return "No linked pull requests found";
+  }
+
+  return `${pullRequestCount} linked pull request${pullRequestCount === 1 ? "" : "s"} checked`;
+}
+
+function pullRequestEvidence(
+  pullRequest: LinkedPullRequestEvidence,
+): Pick<ReadinessFinding, "evidence"> {
+  if (!pullRequest.url) {
+    return {};
+  }
+
+  const url = new URL(pullRequest.url);
+
+  if (url.protocol !== "https:") {
+    throw new TypeError("Pull request evidence URLs must use HTTPS");
+  }
+
+  return { evidence: { label: pullRequest.title, url: url.toString() } };
+}
+
+function pullRequestContact(
+  pullRequest: LinkedPullRequestEvidence,
+): Pick<ReadinessFinding, "contact"> {
+  const reviewer = pullRequest.reviewers.find(
+    (candidate) => candidate.approvalStatus !== "APPROVED",
+  );
+
+  if (!reviewer) {
+    return {};
+  }
+
+  return {
+    contact: {
+      displayName: reviewer.displayName,
+      role: "REQUESTED_REVIEWER",
+    },
+  };
 }
 
 function isDone(issue: JiraReleaseIssueEvidence): boolean {
@@ -253,6 +327,59 @@ export function evaluateJiraIncomingBlockerRules(
         source: "JIRA_INCOMING_BLOCKERS",
         status: input.unverifiedTargetCount > 0 ? "INCOMPLETE" : "COMPLETE",
         summary: blockerCoverageSummary(input.blockers.length, input.unverifiedTargetCount),
+      },
+    ],
+    findings: findings.sort(compareFindings),
+  };
+}
+
+export function evaluateLinkedPullRequestRules(
+  input: EvaluateLinkedPullRequestRulesInput,
+): JiraReleaseRuleResult {
+  const pullRequestIds = new Set(input.pullRequests.map((pullRequest) => pullRequest.id));
+
+  if (
+    pullRequestIds.size !== input.pullRequests.length ||
+    !Number.isInteger(input.incompleteIssueCount) ||
+    !Number.isInteger(input.queriedIssueCount) ||
+    !Number.isInteger(input.releaseIssueCount) ||
+    input.incompleteIssueCount < 0 ||
+    input.queriedIssueCount < 0 ||
+    input.releaseIssueCount < 0 ||
+    input.queriedIssueCount > input.releaseIssueCount ||
+    input.incompleteIssueCount > input.releaseIssueCount ||
+    input.incompleteIssueCount < input.releaseIssueCount - input.queriedIssueCount
+  ) {
+    throw new TypeError("Linked pull request evidence counts are inconsistent");
+  }
+
+  const activeStatuses = new Set<LinkedPullRequestStatus>(["DRAFT", "OPEN", "UNKNOWN"]);
+  const findings: ReadinessFinding[] = input.pullRequests
+    .filter((pullRequest) => activeStatuses.has(pullRequest.status))
+    .map((pullRequest) => ({
+      category: "LINKED_PULL_REQUEST",
+      ...pullRequestContact(pullRequest),
+      ...pullRequestEvidence(pullRequest),
+      id: `graph.pull_request.review:${pullRequest.id}`,
+      nextAction:
+        pullRequest.status === "UNKNOWN"
+          ? `Verify the current state of ${pullRequest.title} before releasing.`
+          : `Review or close ${pullRequest.title} before releasing.`,
+      ruleId: "graph.pull_request.active",
+      severity: "REVIEW",
+      summary:
+        pullRequest.status === "UNKNOWN"
+          ? `${pullRequest.title} has an unknown pull request state.`
+          : `${pullRequest.title} is ${pullRequest.status.toLowerCase()}.`,
+    }));
+
+  return {
+    coverage: [
+      {
+        checkedItemCount: input.pullRequests.length,
+        source: "TEAMWORK_GRAPH_PULL_REQUESTS",
+        status: input.incompleteIssueCount > 0 ? "INCOMPLETE" : "COMPLETE",
+        summary: pullRequestCoverageSummary(input.pullRequests.length, input.incompleteIssueCount),
       },
     ],
     findings: findings.sort(compareFindings),
