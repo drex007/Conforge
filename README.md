@@ -87,8 +87,9 @@ npm run typecheck
 
 The root `manifest.yml` registers `apps/frontend/dist` as a Custom UI Jira project page
 and connects it to the remote API through Forge Remote. The frontend reads the current
-project from Forge context and establishes an authenticated session through the configured
-remote.
+project from Forge context, establishes an authenticated session through the configured
+remote, and lists its visible non-archived Jira versions. The release picker defaults to
+the closest dated unreleased version while keeping released versions available for history.
 
 Install and authenticate the Forge CLI, then register this source tree once:
 
