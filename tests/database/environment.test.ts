@@ -10,8 +10,10 @@ describe("API environment", () => {
     });
 
     expect(environment).toMatchObject({
+      API_HOST: "0.0.0.0",
       API_PORT: 3001,
       DATABASE_URL: "postgresql://conforge:secret@localhost:5432/conforge_dev",
+      LOG_LEVEL: "info",
       NODE_ENV: "test",
     });
   });

@@ -50,6 +50,16 @@ Always review generated SQL in `migrations` before applying it. The initial
 `app_installations` table establishes the tenant boundary using the trusted Forge
 installation ID; application tables will reference its internal UUID.
 
+Start the remote API after exporting the variables from `.env`:
+
+```bash
+npm run dev --workspace @conforge/api
+```
+
+`GET /health` reports whether the API process is running. `GET /ready` additionally
+checks PostgreSQL and returns `503` when the database is unavailable. API logs are
+structured JSON and redact Forge authentication headers.
+
 Useful individual commands:
 
 ```bash
