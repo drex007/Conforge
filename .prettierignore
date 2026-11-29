@@ -1,4 +1,5 @@
 coverage
 dist
+migrations/meta
 node_modules
 package-lock.json

@@ -38,6 +38,18 @@ set +a
 npm run db:check --workspace @conforge/api
 ```
 
+Database schema changes use generated, reviewable Drizzle migrations:
+
+```bash
+npm run db:generate --workspace @conforge/api -- --name=describe_change
+npm run db:migrations:check --workspace @conforge/api
+npm run db:migrate --workspace @conforge/api
+```
+
+Always review generated SQL in `migrations` before applying it. The initial
+`app_installations` table establishes the tenant boundary using the trusted Forge
+installation ID; application tables will reference its internal UUID.
+
 Useful individual commands:
 
 ```bash
