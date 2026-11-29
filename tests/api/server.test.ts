@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { AppError } from "../../apps/api/src/errors/app-error.js";
 import { buildServer } from "../../apps/api/src/server.js";
+import { apiErrorResponseSchema } from "../../packages/contracts/src/index.js";
 
 const servers: Array<ReturnType<typeof buildServer>> = [];
 
@@ -57,7 +58,7 @@ describe("API server", () => {
     const response = await server.inject({ method: "GET", url: "/missing" });
 
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({
+    expect(apiErrorResponseSchema.parse(response.json())).toEqual({
       error: { code: "NOT_FOUND", message: "Route not found" },
     });
   });
@@ -71,7 +72,7 @@ describe("API server", () => {
     const response = await server.inject({ method: "GET", url: "/expected-error" });
 
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({
+    expect(apiErrorResponseSchema.parse(response.json())).toEqual({
       error: { code: "RELEASE_NOT_FOUND", message: "Release not found" },
     });
   });
@@ -85,7 +86,7 @@ describe("API server", () => {
     const response = await server.inject({ method: "GET", url: "/unexpected-error" });
 
     expect(response.statusCode).toBe(500);
-    expect(response.json()).toEqual({
+    expect(apiErrorResponseSchema.parse(response.json())).toEqual({
       error: { code: "INTERNAL_SERVER_ERROR", message: "Unexpected server error" },
     });
     expect(response.body).not.toContain("extremely-secret");
