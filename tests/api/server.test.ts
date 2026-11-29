@@ -7,7 +7,16 @@ import { apiErrorResponseSchema } from "../../packages/contracts/src/index.js";
 const servers: Array<ReturnType<typeof buildServer>> = [];
 
 function createTestServer(readinessProbe: () => Promise<void> = async () => undefined) {
-  const server = buildServer({ logger: false, readinessProbe });
+  const server = buildServer({
+    forgeAuthentication: {
+      registerInstallation: async () => undefined,
+      verifyForgeInvocation: async () => {
+        throw new Error("Forge authentication is not expected in health route tests");
+      },
+    },
+    logger: false,
+    readinessProbe,
+  });
   servers.push(server);
   return server;
 }

@@ -29,7 +29,11 @@ npm run check
 
 Copy `.env.example` to `.env` and replace the example PostgreSQL credentials with your
 local development and test database credentials. The API requires `DATABASE_URL`; it
-does not create or administer the database server.
+does not create or administer the database server. After registering the Forge app, also
+replace the all-zero `FORGE_APP_ID` with the complete app ARI written to `manifest.yml`.
+Set `FORGE_ENVIRONMENT_ID` to the environment ARI so valid tokens created for another
+environment of the same app are rejected. `forge environments list --json` lists the
+registered environments after Forge setup.
 
 You can verify the configured database connection from the API workspace:
 
@@ -59,8 +63,10 @@ npm run dev --workspace @conforge/api
 ```
 
 `GET /health` reports whether the API process is running. `GET /ready` additionally
-checks PostgreSQL and returns `503` when the database is unavailable. API logs are
-structured JSON and redact Forge authentication headers.
+checks PostgreSQL and returns `503` when the database is unavailable. Both probes are
+public. Routes under `/api` validate the Forge Invocation Token and use its signed
+installation ID as the tenant boundary. API logs are structured JSON and redact Forge
+authentication and OAuth headers.
 
 Useful individual commands:
 
@@ -76,7 +82,8 @@ npm run typecheck
 
 The root `manifest.yml` registers `apps/frontend/dist` as a Custom UI Jira project page
 and connects it to the remote API through Forge Remote. The frontend reads the current
-project from Forge context and checks `GET /health` through the configured remote.
+project from Forge context and establishes an authenticated session through the configured
+remote.
 
 Install and authenticate the Forge CLI, then register this source tree once:
 

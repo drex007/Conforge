@@ -7,34 +7,40 @@ export interface ForgeShellData {
   context: ConforgeForgeContext;
 }
 
-interface HealthResponseBody {
-  service?: unknown;
+interface SessionResponseBody {
+  cloudId?: unknown;
+  environmentType?: unknown;
   status?: unknown;
 }
 
-function isHealthResponseBody(value: unknown): value is HealthResponseBody {
+function isSessionResponseBody(value: unknown): value is SessionResponseBody {
   return typeof value === "object" && value !== null;
 }
 
 export async function loadForgeShell(): Promise<ForgeShellData> {
   await view.theme.enable();
 
-  const [rawContext, healthResponse] = await Promise.all([
+  const [rawContext, sessionResponse] = await Promise.all([
     view.getContext(),
-    invokeRemote({ method: "GET", path: "/health" }),
+    invokeRemote({ method: "GET", path: "/api/session" }),
   ]);
 
   if (
-    healthResponse.status !== 200 ||
-    !isHealthResponseBody(healthResponse.body) ||
-    healthResponse.body.service !== "conforge-api" ||
-    healthResponse.body.status !== "ok"
+    sessionResponse.status !== 200 ||
+    !isSessionResponseBody(sessionResponse.body) ||
+    sessionResponse.body.status !== "authenticated"
   ) {
-    throw new Error("The Conforge API health check failed");
+    throw new Error("The Conforge API session could not be established");
+  }
+
+  const context = parseForgeContext(rawContext);
+
+  if (sessionResponse.body.cloudId !== context.cloudId) {
+    throw new Error("The Forge frontend and API tenant contexts do not match");
   }
 
   return {
     apiStatus: "connected",
-    context: parseForgeContext(rawContext),
+    context,
   };
 }

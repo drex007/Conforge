@@ -1,10 +1,21 @@
+import { createForgeFitVerifier } from "./auth/forge-fit.js";
 import { parseEnvironment } from "./config/environment.js";
 import { checkDatabaseConnection, createDatabasePool } from "./database/client.js";
+import { createInstallationRegistrar } from "./database/installations.js";
+import { createDatabase } from "./database/orm.js";
 import { buildServer } from "./server.js";
 
 const environment = parseEnvironment();
 const pool = createDatabasePool(environment.DATABASE_URL);
+const database = createDatabase(pool);
 const server = buildServer({
+  forgeAuthentication: {
+    registerInstallation: createInstallationRegistrar(database),
+    verifyForgeInvocation: createForgeFitVerifier({
+      appId: environment.FORGE_APP_ID,
+      environmentId: environment.FORGE_ENVIRONMENT_ID,
+    }),
+  },
   logLevel: environment.LOG_LEVEL,
   readinessProbe: async () => {
     await checkDatabaseConnection(pool);

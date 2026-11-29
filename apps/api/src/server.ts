@@ -1,11 +1,17 @@
 import fastify, { type FastifyServerOptions } from "fastify";
 
+import { registerForgeProtectedRoutes, type RegisterInstallation } from "./auth/plugin.js";
+import type { VerifyForgeInvocation } from "./auth/forge-fit.js";
 import type { Environment } from "./config/environment.js";
 import { registerErrorHandling } from "./errors/handler.js";
 import { createLoggerOptions } from "./logging/options.js";
 import { registerHealthRoutes, type ReadinessProbe } from "./routes/health.js";
 
 export interface BuildServerOptions {
+  forgeAuthentication: {
+    registerInstallation: RegisterInstallation;
+    verifyForgeInvocation: VerifyForgeInvocation;
+  };
   logger?: FastifyServerOptions["logger"];
   logLevel?: Environment["LOG_LEVEL"];
   readinessProbe: ReadinessProbe;
@@ -21,6 +27,7 @@ export function buildServer(options: BuildServerOptions) {
 
   registerErrorHandling(server);
   registerHealthRoutes(server, options.readinessProbe);
+  server.register(registerForgeProtectedRoutes, options.forgeAuthentication);
 
   return server;
 }
