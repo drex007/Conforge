@@ -1,0 +1,14 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Environment and local tooling
+.env
+.env.*
+!.env.example
+.forge/
+
+# Logs and operating-system files
+*.log
+.DS_Store
