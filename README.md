@@ -128,6 +128,10 @@ and connects it to the remote API through Forge Remote. The frontend reads the c
 project from Forge context, establishes an authenticated session through the configured
 remote, and lists its visible non-archived Jira versions. The release picker defaults to
 the closest dated unreleased version while keeping released versions available for history.
+Selecting a release loads its live assessment and presents the readiness label, last-checked
+time, all four source-coverage states, ordered findings, suggested contacts, next actions, and
+safe evidence links. Assessment failures can be retried independently of the version list. A
+failed manual refresh keeps the prior assessment visible but marks it as potentially outdated.
 
 Install and authenticate the Forge CLI, then register this source tree once:
 

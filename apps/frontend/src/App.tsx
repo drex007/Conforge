@@ -1,12 +1,26 @@
 import { useEffect, useState } from "react";
 
-import { loadForgeShell, type ForgeShellData } from "./forge/client.js";
+import { AssessmentPanel } from "./assessment-panel.js";
+import type { ReleaseAssessment } from "./assessments.js";
+import { loadForgeShell, loadReleaseAssessment, type ForgeShellData } from "./forge/client.js";
 import { selectDefaultVersion, selectableVersions, type ReleaseVersion } from "./releases.js";
 
 type ShellState =
   | { status: "loading" }
   | { message: string; status: "error" }
   | { data: ForgeShellData; status: "ready" };
+
+type AssessmentState =
+  | { status: "idle" }
+  | { status: "loading"; versionId: string }
+  | { message: string; status: "error"; versionId: string }
+  | {
+      assessment: ReleaseAssessment;
+      isRefreshing: boolean;
+      refreshError?: string;
+      stale: boolean;
+      status: "ready";
+    };
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Conforge could not be initialized";
@@ -30,8 +44,10 @@ function optionLabel(version: ReleaseVersion): string {
 
 export function App() {
   const [state, setState] = useState<ShellState>({ status: "loading" });
+  const [assessmentState, setAssessmentState] = useState<AssessmentState>({ status: "idle" });
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [assessmentAttempt, setAssessmentAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +55,13 @@ export function App() {
     loadForgeShell()
       .then((data) => {
         if (active) {
-          setSelectedVersionId(selectDefaultVersion(data.versions)?.id ?? null);
+          const defaultVersionId = selectDefaultVersion(data.versions)?.id ?? null;
+          setSelectedVersionId(defaultVersionId);
+          setAssessmentState(
+            defaultVersionId
+              ? { status: "loading", versionId: defaultVersionId }
+              : { status: "idle" },
+          );
           setState({ data, status: "ready" });
         }
       })
@@ -56,11 +78,73 @@ export function App() {
 
   const versions = state.status === "ready" ? selectableVersions(state.data.versions) : [];
   const selectedVersion = versions.find((version) => version.id === selectedVersionId) ?? null;
+  const projectKey = state.status === "ready" ? state.data.context.project.key : null;
 
-  function retry(): void {
+  useEffect(() => {
+    if (!projectKey || !selectedVersionId) {
+      return;
+    }
+
+    let active = true;
+
+    loadReleaseAssessment(projectKey, selectedVersionId)
+      .then((assessment) => {
+        if (active) {
+          setAssessmentState({
+            assessment,
+            isRefreshing: false,
+            stale: false,
+            status: "ready",
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active) {
+          return;
+        }
+
+        const message = errorMessage(error);
+        setAssessmentState((current) =>
+          current.status === "ready" && current.assessment.release.id === selectedVersionId
+            ? {
+                ...current,
+                isRefreshing: false,
+                refreshError: message,
+                stale: true,
+              }
+            : { message, status: "error", versionId: selectedVersionId },
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [assessmentAttempt, projectKey, selectedVersionId]);
+
+  function retryShell(): void {
     setSelectedVersionId(null);
+    setAssessmentState({ status: "idle" });
     setState({ status: "loading" });
     setLoadAttempt((attempt) => attempt + 1);
+  }
+
+  function retryAssessment(): void {
+    if (!selectedVersionId) {
+      return;
+    }
+
+    setAssessmentState((current) =>
+      current.status === "ready"
+        ? { ...current, isRefreshing: true }
+        : { status: "loading", versionId: selectedVersionId },
+    );
+
+    setAssessmentAttempt((attempt) => attempt + 1);
+  }
+
+  function selectVersion(versionId: string): void {
+    setAssessmentState({ status: "loading", versionId });
+    setSelectedVersionId(versionId);
   }
 
   return (
@@ -92,7 +176,7 @@ export function App() {
           <div>
             <h2>Conforge is not connected</h2>
             <p>{state.message}</p>
-            <button className="button button--primary" type="button" onClick={retry}>
+            <button className="button button--primary" type="button" onClick={retryShell}>
               Try again
             </button>
           </div>
@@ -120,7 +204,7 @@ export function App() {
                 <select
                   id="release-version"
                   value={selectedVersion?.id ?? ""}
-                  onChange={(event) => setSelectedVersionId(event.target.value)}
+                  onChange={(event) => selectVersion(event.target.value)}
                 >
                   {versions.map((version) => (
                     <option key={version.id} value={version.id}>
@@ -144,7 +228,7 @@ export function App() {
                     This project has no visible, non-archived Jira versions. Create or unarchive a
                     version in Jira, then try again.
                   </p>
-                  <button className="button" type="button" onClick={retry}>
+                  <button className="button" type="button" onClick={retryShell}>
                     Reload releases
                   </button>
                 </div>
@@ -153,35 +237,68 @@ export function App() {
           </section>
 
           {selectedVersion ? (
-            <section className="content-grid">
-              <article className="card card--primary">
+            <>
+              <section className="card release-context">
                 <p className="card-label">Selected release</p>
-                <h2>{selectedVersion.name}</h2>
-                <div className="release-meta">
-                  <span
-                    className={`status-pill ${selectedVersion.released ? "status-pill--released" : ""}`}
-                  >
-                    {selectedVersion.released ? "Released" : "Unreleased"}
-                  </span>
-                  <span>{formatReleaseDate(selectedVersion.releaseDate)}</span>
-                </div>
-                <p>
-                  Release evidence and readiness findings for this version will appear here in the
-                  next build step.
-                </p>
-              </article>
-
-              <article className="card">
-                <p className="card-label">System status</p>
-                <div className="status-row">
-                  <span className="status-dot" aria-hidden="true" />
+                <div className="release-context__content">
                   <div>
-                    <h2>Jira connected</h2>
-                    <p>{versions.length} visible release versions loaded with your permissions.</p>
+                    <h2>{selectedVersion.name}</h2>
+                    <div className="release-meta">
+                      <span
+                        className={`status-pill ${selectedVersion.released ? "status-pill--released" : ""}`}
+                      >
+                        {selectedVersion.released ? "Released" : "Unreleased"}
+                      </span>
+                      <span>{formatReleaseDate(selectedVersion.releaseDate)}</span>
+                    </div>
                   </div>
+                  <span className="release-id">Version {selectedVersion.id}</span>
                 </div>
-              </article>
-            </section>
+              </section>
+
+              {assessmentState.status === "idle" ||
+              assessmentState.status === "loading" ||
+              (assessmentState.status === "ready" &&
+                assessmentState.assessment.release.id !== selectedVersion.id) ||
+              (assessmentState.status === "error" &&
+                assessmentState.versionId !== selectedVersion.id) ? (
+                <section className="state-panel assessment-loading" aria-live="polite">
+                  <span className="spinner" aria-hidden="true" />
+                  <div>
+                    <h2>Checking release evidence</h2>
+                    <p>Reviewing Jira work, blockers, required verification, and pull requests.</p>
+                  </div>
+                </section>
+              ) : null}
+
+              {assessmentState.status === "error" &&
+              assessmentState.versionId === selectedVersion.id ? (
+                <section className="state-panel state-panel--error assessment-error" role="alert">
+                  <div>
+                    <h2>Assessment could not be loaded</h2>
+                    <p>{assessmentState.message}</p>
+                    <button
+                      className="button button--primary"
+                      type="button"
+                      onClick={retryAssessment}
+                    >
+                      Retry assessment
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+
+              {assessmentState.status === "ready" &&
+              assessmentState.assessment.release.id === selectedVersion.id ? (
+                <AssessmentPanel
+                  assessment={assessmentState.assessment}
+                  isRefreshing={assessmentState.isRefreshing}
+                  onRefresh={retryAssessment}
+                  refreshError={assessmentState.refreshError}
+                  stale={assessmentState.stale}
+                />
+              ) : null}
+            </>
           ) : null}
         </>
       ) : null}

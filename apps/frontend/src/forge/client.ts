@@ -1,5 +1,6 @@
 import { invokeRemote, view } from "@forge/bridge";
 
+import { parseReleaseAssessment, type ReleaseAssessment } from "../assessments.js";
 import { parseProjectVersionsResponse, type ReleaseVersion } from "../releases.js";
 import { parseForgeContext, type ConforgeForgeContext } from "./context.js";
 
@@ -31,6 +32,22 @@ function projectVersionsError(status: number): Error {
       return new Error("Jira is temporarily busy. Please try again.");
     default:
       return new Error("Conforge could not load releases from Jira.");
+  }
+}
+
+function releaseAssessmentError(status: number): Error {
+  switch (status) {
+    case 401:
+      return new Error("Jira user authorization is required. Refresh the page and try again.");
+    case 403:
+      return new Error("You do not have permission to review this Jira release.");
+    case 404:
+      return new Error("This Jira release could not be found in the selected project.");
+    case 503:
+    case 504:
+      return new Error("Release evidence is temporarily unavailable. Please try again.");
+    default:
+      return new Error("Conforge could not assess this Jira release.");
   }
 }
 
@@ -78,4 +95,26 @@ export async function loadForgeShell(): Promise<ForgeShellData> {
     context,
     versions,
   };
+}
+
+export async function loadReleaseAssessment(
+  projectKey: string,
+  versionId: string,
+): Promise<ReleaseAssessment> {
+  const response = await invokeRemote({
+    method: "GET",
+    path: `/api/projects/${encodeURIComponent(projectKey)}/versions/${encodeURIComponent(versionId)}/assessment`,
+  });
+
+  if (response.status !== 200) {
+    throw releaseAssessmentError(response.status);
+  }
+
+  const assessment = parseReleaseAssessment(response.body);
+
+  if (assessment.release.projectKey !== projectKey || assessment.release.id !== versionId) {
+    throw new Error("The selected release and assessment contexts do not match");
+  }
+
+  return assessment;
 }
