@@ -97,6 +97,13 @@ unknown states as review findings. Merged and declined pull requests are not act
 partial errors, invalid pages, timeouts, and scan limits retain verified results while marking
 pull-request coverage incomplete.
 
+The assessment evaluator combines all four coverage sources into one deterministic result, orders
+findings globally by severity and stable ID, and gives blocking evidence precedence in the final
+readiness status. A requested reviewer is the preferred pull-request contact; when none still needs
+to act, the evaluator falls back to an assignee from a corresponding Jira release issue. A failed
+independent blocker or pull-request source is reported as unavailable while already verified
+evidence is retained. Historical matches remain empty until the release event store is added.
+
 Useful individual commands:
 
 ```bash

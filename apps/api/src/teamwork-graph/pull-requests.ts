@@ -95,6 +95,7 @@ export interface LinkedPullRequest {
   displayId: string | null;
   id: string;
   providerName: string | null;
+  releaseIssueIds: string[];
   reviewers: LinkedPullRequestReviewer[];
   status: LinkedPullRequestStatus;
   title: string;
@@ -168,7 +169,10 @@ function issueAri(cloudId: string, issueId: string): string {
   return `ari:cloud:jira:${cloudId}:issue/${issueId}`;
 }
 
-function normalizePullRequest(node: z.infer<typeof pullRequestNodeSchema>): NormalizedPullRequest {
+function normalizePullRequest(
+  node: z.infer<typeof pullRequestNodeSchema>,
+  releaseIssueId: string,
+): NormalizedPullRequest {
   const reviewers: LinkedPullRequestReviewer[] = [];
   let complete = true;
 
@@ -194,6 +198,7 @@ function normalizePullRequest(node: z.infer<typeof pullRequestNodeSchema>): Norm
       displayId: node.displayId ?? null,
       id: node.id,
       providerName: node.provider?.name ?? null,
+      releaseIssueIds: [releaseIssueId],
       reviewers,
       status: status.success ? status.data : "UNKNOWN",
       title: node.title ?? node.displayName ?? node.displayId ?? "Linked pull request",
@@ -262,7 +267,7 @@ async function loadPage(
         continue;
       }
 
-      const normalized = normalizePullRequest(node.data);
+      const normalized = normalizePullRequest(node.data, issueId);
       complete = complete && normalized.complete;
       pullRequests.push(normalized.pullRequest);
     }
@@ -381,9 +386,16 @@ export function createTeamworkGraphPullRequestClient(
 
     for (const result of issueResults) {
       for (const pullRequest of result.pullRequests) {
-        if (!pullRequestsById.has(pullRequest.id)) {
+        const existing = pullRequestsById.get(pullRequest.id);
+
+        if (!existing) {
           pullRequestsById.set(pullRequest.id, pullRequest);
+          continue;
         }
+
+        existing.releaseIssueIds = [
+          ...new Set([...existing.releaseIssueIds, ...pullRequest.releaseIssueIds]),
+        ];
       }
     }
 

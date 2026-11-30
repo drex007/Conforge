@@ -21,6 +21,7 @@ export type LinkedPullRequestStatus = "DECLINED" | "DRAFT" | "MERGED" | "OPEN" |
 
 export interface LinkedPullRequestEvidence {
   id: string;
+  jiraAssignee?: { accountId?: string; displayName: string };
   reviewers: Array<{
     approvalStatus: "APPROVED" | "NEEDSWORK" | "UNAPPROVED";
     displayName: string;
@@ -86,6 +87,43 @@ export interface EvaluateLinkedPullRequestRulesInput {
 export interface DetermineReadinessInput {
   coverage: Array<{ status: CoverageStatus }>;
   findings: Array<{ severity: FindingSeverity }>;
+}
+
+export type LinkedPullRequestAssessmentInput = Omit<
+  EvaluateLinkedPullRequestRulesInput,
+  "pullRequests"
+> & {
+  pullRequests: Array<
+    Omit<LinkedPullRequestEvidence, "jiraAssignee"> & { releaseIssueIds: string[] }
+  >;
+};
+
+export interface ReleaseVersionEvidence {
+  archived: boolean;
+  id: string;
+  name: string;
+  projectId: string;
+  projectKey: string;
+  releaseDate: string | null;
+  released: boolean;
+}
+
+export type EvaluateReleaseAssessmentInput = {
+  checkedAt: string;
+  incomingBlockers: Omit<EvaluateJiraIncomingBlockerRulesInput, "siteUrl"> | null;
+  linkedPullRequests: LinkedPullRequestAssessmentInput | null;
+  release: ReleaseVersionEvidence;
+  releaseIssues: JiraReleaseIssueEvidence[];
+  siteUrl: string;
+};
+
+export interface ReleaseAssessmentResult {
+  checkedAt: string;
+  coverage: SourceCoverage[];
+  findings: ReadinessFinding[];
+  historicalMatches: [];
+  readiness: ReadinessStatus;
+  release: ReleaseVersionEvidence;
 }
 
 const REQUIRED_LABEL = "conforge-required";
@@ -189,16 +227,26 @@ function pullRequestContact(
     (candidate) => candidate.approvalStatus !== "APPROVED",
   );
 
-  if (!reviewer) {
-    return {};
+  if (reviewer) {
+    return {
+      contact: {
+        displayName: reviewer.displayName,
+        role: "REQUESTED_REVIEWER",
+      },
+    };
   }
 
-  return {
-    contact: {
-      displayName: reviewer.displayName,
-      role: "REQUESTED_REVIEWER",
-    },
-  };
+  const assignee = pullRequest.jiraAssignee;
+
+  return assignee
+    ? {
+        contact: {
+          ...(assignee.accountId ? { accountId: assignee.accountId } : {}),
+          displayName: assignee.displayName,
+          role: "JIRA_ASSIGNEE",
+        },
+      }
+    : {};
 }
 
 function isDone(issue: JiraReleaseIssueEvidence): boolean {
@@ -383,6 +431,87 @@ export function evaluateLinkedPullRequestRules(
       },
     ],
     findings: findings.sort(compareFindings),
+  };
+}
+
+function unavailableCoverage(
+  source: "JIRA_INCOMING_BLOCKERS" | "TEAMWORK_GRAPH_PULL_REQUESTS",
+): SourceCoverage {
+  return {
+    checkedItemCount: 0,
+    source,
+    status: "UNAVAILABLE",
+    summary:
+      source === "JIRA_INCOMING_BLOCKERS"
+        ? "Incoming blocker evidence is unavailable"
+        : "Linked pull request evidence is unavailable",
+  };
+}
+
+function coverageFor(
+  result: JiraReleaseRuleResult,
+  source: SourceCoverage["source"],
+): SourceCoverage {
+  const coverage = result.coverage.find((entry) => entry.source === source);
+
+  if (!coverage) {
+    throw new Error(`Readiness rules did not return coverage for ${source}`);
+  }
+
+  return coverage;
+}
+
+export function evaluateReleaseAssessment(
+  input: EvaluateReleaseAssessmentInput,
+): ReleaseAssessmentResult {
+  const jiraResult = evaluateJiraReleaseRules({
+    issues: input.releaseIssues,
+    siteUrl: input.siteUrl,
+  });
+  const blockerResult = input.incomingBlockers
+    ? evaluateJiraIncomingBlockerRules({ ...input.incomingBlockers, siteUrl: input.siteUrl })
+    : null;
+  const releaseIssuesById = new Map(input.releaseIssues.map((issue) => [issue.id, issue]));
+  const pullRequestResult = input.linkedPullRequests
+    ? evaluateLinkedPullRequestRules({
+        ...input.linkedPullRequests,
+        pullRequests: input.linkedPullRequests.pullRequests.map(
+          ({ releaseIssueIds, ...pullRequest }) => {
+            const jiraAssignee = releaseIssueIds
+              .map((issueId) => releaseIssuesById.get(issueId)?.assignee)
+              .find((assignee) => assignee != null);
+
+            return {
+              ...pullRequest,
+              ...(jiraAssignee ? { jiraAssignee } : {}),
+            };
+          },
+        ),
+      })
+    : null;
+  const coverage = [
+    coverageFor(jiraResult, "JIRA_RELEASE_WORK"),
+    blockerResult
+      ? coverageFor(blockerResult, "JIRA_INCOMING_BLOCKERS")
+      : unavailableCoverage("JIRA_INCOMING_BLOCKERS"),
+    coverageFor(jiraResult, "JIRA_REQUIRED_VERIFICATION"),
+    pullRequestResult
+      ? coverageFor(pullRequestResult, "TEAMWORK_GRAPH_PULL_REQUESTS")
+      : unavailableCoverage("TEAMWORK_GRAPH_PULL_REQUESTS"),
+  ];
+  const findings = [
+    ...jiraResult.findings,
+    ...(blockerResult?.findings ?? []),
+    ...(pullRequestResult?.findings ?? []),
+  ].sort(compareFindings);
+
+  return {
+    checkedAt: input.checkedAt,
+    coverage,
+    findings,
+    historicalMatches: [],
+    readiness: determineReadiness({ coverage, findings }),
+    release: input.release,
   };
 }
 
