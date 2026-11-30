@@ -1,5 +1,6 @@
 import fastify, { type FastifyServerOptions } from "fastify";
 
+import type { LoadReleaseAssessment } from "./assessment/service.js";
 import { registerForgeProtectedRoutes, type RegisterInstallation } from "./auth/plugin.js";
 import type { VerifyForgeInvocation } from "./auth/forge-fit.js";
 import type { Environment } from "./config/environment.js";
@@ -14,6 +15,7 @@ export interface BuildServerOptions {
     verifyForgeInvocation: VerifyForgeInvocation;
   };
   listProjectVersions: ListProjectVersions;
+  loadReleaseAssessment: LoadReleaseAssessment;
   logger?: FastifyServerOptions["logger"];
   logLevel?: Environment["LOG_LEVEL"];
   readinessProbe: ReadinessProbe;
@@ -32,6 +34,7 @@ export function buildServer(options: BuildServerOptions) {
   server.register(registerForgeProtectedRoutes, {
     ...options.forgeAuthentication,
     listProjectVersions: options.listProjectVersions,
+    loadReleaseAssessment: options.loadReleaseAssessment,
   });
 
   return server;

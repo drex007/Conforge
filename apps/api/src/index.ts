@@ -1,4 +1,8 @@
 export { createForgeFitVerifier, type ForgeInvocationContext } from "./auth/forge-fit.js";
+export {
+  createReleaseAssessmentService,
+  type LoadReleaseAssessment,
+} from "./assessment/service.js";
 export { buildServer, type BuildServerOptions } from "./server.js";
 export { checkDatabaseConnection, createDatabasePool } from "./database/client.js";
 export { parseEnvironment } from "./config/environment.js";

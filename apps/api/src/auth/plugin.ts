@@ -1,8 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
+import type { LoadReleaseAssessment } from "../assessment/service.js";
 import { AppError } from "../errors/app-error.js";
 import type { ListProjectVersions } from "../jira/versions.js";
 import { registerProjectVersionRoutes } from "../routes/project-versions.js";
+import { registerReleaseAssessmentRoute } from "../routes/release-assessment.js";
 import { registerSessionRoute } from "../routes/session.js";
 import type { ForgeInvocationContext, VerifyForgeInvocation } from "./forge-fit.js";
 
@@ -25,6 +27,7 @@ export type RegisterInstallation = (installation: InstallationRegistration) => P
 
 export interface ForgeAuthPluginOptions {
   listProjectVersions: ListProjectVersions;
+  loadReleaseAssessment: LoadReleaseAssessment;
   registerInstallation: RegisterInstallation;
   verifyForgeInvocation: VerifyForgeInvocation;
 }
@@ -78,5 +81,6 @@ export async function registerForgeProtectedRoutes(
   });
 
   registerProjectVersionRoutes(server, options.listProjectVersions);
+  registerReleaseAssessmentRoute(server, options.loadReleaseAssessment);
   registerSessionRoute(server);
 }

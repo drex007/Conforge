@@ -25,6 +25,7 @@ function createServer(listProjectVersions: ListProjectVersions) {
       verifyForgeInvocation: vi.fn(async () => forgeContext),
     },
     listProjectVersions,
+    loadReleaseAssessment: vi.fn(),
     logger: false,
     readinessProbe: async () => undefined,
   });

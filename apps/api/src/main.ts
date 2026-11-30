@@ -1,14 +1,23 @@
+import { createReleaseAssessmentService } from "./assessment/service.js";
 import { createForgeFitVerifier } from "./auth/forge-fit.js";
 import { parseEnvironment } from "./config/environment.js";
 import { checkDatabaseConnection, createDatabasePool } from "./database/client.js";
 import { createInstallationRegistrar } from "./database/installations.js";
 import { createDatabase } from "./database/orm.js";
+import { createJiraIncomingBlockerClient } from "./jira/blockers.js";
+import { createJiraReleaseWorkClient } from "./jira/release-work.js";
 import { createJiraVersionClient } from "./jira/versions.js";
 import { buildServer } from "./server.js";
+import { createTeamworkGraphPullRequestClient } from "./teamwork-graph/pull-requests.js";
 
 const environment = parseEnvironment();
 const pool = createDatabasePool(environment.DATABASE_URL);
 const database = createDatabase(pool);
+const loadReleaseAssessment = createReleaseAssessmentService({
+  loadJiraReleaseWork: createJiraReleaseWorkClient(),
+  loadLinkedPullRequests: createTeamworkGraphPullRequestClient(),
+  resolveJiraIncomingBlockers: createJiraIncomingBlockerClient(),
+});
 const server = buildServer({
   forgeAuthentication: {
     registerInstallation: createInstallationRegistrar(database),
@@ -18,6 +27,7 @@ const server = buildServer({
     }),
   },
   listProjectVersions: createJiraVersionClient(),
+  loadReleaseAssessment,
   logLevel: environment.LOG_LEVEL,
   readinessProbe: async () => {
     await checkDatabaseConnection(pool);

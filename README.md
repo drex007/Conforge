@@ -73,6 +73,13 @@ API base URL from the verified invocation token. It returns every project versio
 the shared release contract, following Jira pagination and preserving archive and release
 state for the version picker.
 
+`GET /api/projects/:projectKey/versions/:versionId/assessment` uses the signed cloud, API, and
+site context plus the current Forge user's Jira token. It validates that the version belongs to
+the requested project, loads release work, then resolves incoming blockers and linked pull
+requests concurrently. A failure in either independent evidence source produces unavailable
+coverage while retaining results from the other sources; failure to load the foundational Jira
+release remains a safe API error. The response uses the shared release-assessment contract.
+
 The Jira adapter also provides an internal release-work snapshot for the assessment service.
 It verifies the selected version belongs to the requested project, then uses Jira enhanced
 JQL cursor pagination to load only status categories, labels, assignees, issue-security

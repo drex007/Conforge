@@ -15,6 +15,9 @@ function createTestServer(readinessProbe: () => Promise<void> = async () => unde
       },
     },
     listProjectVersions: async () => ({ versions: [] }),
+    loadReleaseAssessment: async () => {
+      throw new Error("Assessment loading is not expected in server tests");
+    },
     logger: false,
     readinessProbe,
   });

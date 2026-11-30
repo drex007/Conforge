@@ -29,6 +29,7 @@ describe("Forge authenticated routes", () => {
         verifyForgeInvocation: vi.fn(),
       },
       listProjectVersions: vi.fn(),
+      loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
@@ -51,6 +52,7 @@ describe("Forge authenticated routes", () => {
         }),
       },
       listProjectVersions: vi.fn(),
+      loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
@@ -75,6 +77,7 @@ describe("Forge authenticated routes", () => {
     const server = buildServer({
       forgeAuthentication: { registerInstallation, verifyForgeInvocation },
       listProjectVersions: vi.fn(),
+      loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
@@ -111,6 +114,7 @@ describe("Forge authenticated routes", () => {
         verifyForgeInvocation: vi.fn(async () => forgeContext),
       },
       listProjectVersions: vi.fn(),
+      loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
     });
