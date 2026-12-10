@@ -5,7 +5,9 @@ work, blockers, required verification, linked pull requests, and prior rollout o
 into a single review.
 
 To install Conforge on a Jira site, seed the demo data, and run the walkthrough, see
-[docs/INSTALL.md](docs/INSTALL.md) and [docs/DEMO.md](docs/DEMO.md).
+[docs/INSTALL.md](docs/INSTALL.md) and [docs/DEMO.md](docs/DEMO.md). Codegeist submission text
+is in [docs/SUBMISSION.md](docs/SUBMISSION.md), and a Marketplace listing draft is in
+[docs/MARKETPLACE.md](docs/MARKETPLACE.md).
 
 ## Repository layout
 
