@@ -8,6 +8,13 @@
       "when": 1795967241792,
       "tag": "0000_initial_installations",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796937020078,
+      "tag": "0001_release_events",
+      "breakpoints": true
     }
   ]
 }

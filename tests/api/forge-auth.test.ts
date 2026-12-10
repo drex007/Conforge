@@ -80,7 +80,7 @@ describe("Forge authenticated routes", () => {
   });
 
   it("registers the installation and returns an authenticated session", async () => {
-    const registerInstallation = vi.fn(async () => undefined);
+    const registerInstallation = vi.fn(async () => ({ id: "installation-record-1" }));
     const verifyForgeInvocation = vi.fn(async () => forgeContext);
     const server = buildServer({
       checkProjectPermissions: vi.fn(async () => ({

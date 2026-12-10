@@ -25,7 +25,7 @@ function createServer(listProjectVersions: ListProjectVersions) {
       canBrowseProject: true,
     })),
     forgeAuthentication: {
-      registerInstallation: vi.fn(async () => undefined),
+      registerInstallation: vi.fn(async () => ({ id: "installation-record-1" })),
       verifyForgeInvocation: vi.fn(async () => forgeContext),
     },
     listProjectVersions,

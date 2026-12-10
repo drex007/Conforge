@@ -54,7 +54,21 @@ npm run db:migrate --workspace @conforge/api
 
 Always review generated SQL in `migrations` before applying it. The initial
 `app_installations` table establishes the tenant boundary using the trusted Forge
-installation ID; application tables will reference its internal UUID.
+installation ID; application tables reference its internal UUID.
+
+`release_events` is the append-only decision and outcome history. Each row stores the
+installation, Jira project ID, version ID, a sequential `revision`, the client `request_id`
+plus a fingerprint of the request body, the event type (`DECISION` or `OUTCOME`), a JSON
+payload of project-visible notes, the author's account ID, and the server creation time.
+Unique indexes on `(installation, project, version, revision)` and
+`(installation, project, version, request_id)` plus a per-version advisory lock make appends
+atomic: an identical retry returns the original event, a reused request ID with different input
+is rejected, and a stale expected revision returns the current revision. A partial unique index
+allows one outcome per version, and a descending index serves recent project outcomes for
+historical matching.
+
+The PostgreSQL store contract tests run against a real database only when `TEST_DATABASE_URL`
+is set; the same contract is always exercised against the in-memory test store.
 
 Start the remote API after exporting the variables from `.env`:
 

@@ -10,6 +10,8 @@ import { registerSessionRoute } from "../routes/session.js";
 import type { ForgeInvocationContext, VerifyForgeInvocation } from "./forge-fit.js";
 
 export interface AuthenticatedForgeContext extends ForgeInvocationContext {
+  /** Internal UUID of the verified installation; the tenant key for stored records. */
+  installationRecordId: string;
   userToken?: string;
 }
 
@@ -24,7 +26,13 @@ export interface InstallationRegistration {
   forgeInstallationId: string;
 }
 
-export type RegisterInstallation = (installation: InstallationRegistration) => Promise<void>;
+export interface RegisteredInstallation {
+  id: string;
+}
+
+export type RegisterInstallation = (
+  installation: InstallationRegistration,
+) => Promise<RegisteredInstallation>;
 
 export interface ForgeAuthPluginOptions {
   checkProjectPermissions: CheckProjectPermissions;
@@ -70,16 +78,16 @@ export async function registerForgeProtectedRoutes(
     }
 
     const userToken = optionalHeader(request, "x-forge-oauth-user");
-
-    request.forgeContext = {
-      ...verified,
-      ...(userToken ? { userToken } : {}),
-    };
-
-    await options.registerInstallation({
+    const installation = await options.registerInstallation({
       cloudId: verified.cloudId,
       forgeInstallationId: verified.installationId,
     });
+
+    request.forgeContext = {
+      ...verified,
+      installationRecordId: installation.id,
+      ...(userToken ? { userToken } : {}),
+    };
   });
 
   registerProjectVersionRoutes(

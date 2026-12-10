@@ -13,7 +13,7 @@ function createTestServer(readinessProbe: () => Promise<void> = async () => unde
       canBrowseProject: true,
     })),
     forgeAuthentication: {
-      registerInstallation: async () => undefined,
+      registerInstallation: async () => ({ id: "installation-record-1" }),
       verifyForgeInvocation: async () => {
         throw new Error("Forge authentication is not expected in health route tests");
       },
