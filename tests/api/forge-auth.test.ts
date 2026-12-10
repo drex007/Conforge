@@ -24,6 +24,10 @@ afterEach(async () => {
 describe("Forge authenticated routes", () => {
   it("rejects a request without a FIT", async () => {
     const server = buildServer({
+      checkProjectPermissions: vi.fn(async () => ({
+        canAdministerProject: true,
+        canBrowseProject: true,
+      })),
       forgeAuthentication: {
         registerInstallation: vi.fn(),
         verifyForgeInvocation: vi.fn(),
@@ -45,6 +49,10 @@ describe("Forge authenticated routes", () => {
 
   it("does not expose token verification failures", async () => {
     const server = buildServer({
+      checkProjectPermissions: vi.fn(async () => ({
+        canAdministerProject: true,
+        canBrowseProject: true,
+      })),
       forgeAuthentication: {
         registerInstallation: vi.fn(),
         verifyForgeInvocation: vi.fn(async () => {
@@ -75,6 +83,10 @@ describe("Forge authenticated routes", () => {
     const registerInstallation = vi.fn(async () => undefined);
     const verifyForgeInvocation = vi.fn(async () => forgeContext);
     const server = buildServer({
+      checkProjectPermissions: vi.fn(async () => ({
+        canAdministerProject: true,
+        canBrowseProject: true,
+      })),
       forgeAuthentication: { registerInstallation, verifyForgeInvocation },
       listProjectVersions: vi.fn(),
       loadReleaseAssessment: vi.fn(),
@@ -107,6 +119,10 @@ describe("Forge authenticated routes", () => {
 
   it("reports installation persistence failures as server errors", async () => {
     const server = buildServer({
+      checkProjectPermissions: vi.fn(async () => ({
+        canAdministerProject: true,
+        canBrowseProject: true,
+      })),
       forgeAuthentication: {
         registerInstallation: vi.fn(async () => {
           throw new Error("database unavailable with secret details");

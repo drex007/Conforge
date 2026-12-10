@@ -70,6 +70,10 @@ function createServer(
   context: ForgeInvocationContext = forgeContext("https://conforge-test.atlassian.net"),
 ) {
   const server = buildServer({
+    checkProjectPermissions: vi.fn(async () => ({
+      canAdministerProject: true,
+      canBrowseProject: true,
+    })),
     forgeAuthentication: {
       registerInstallation: vi.fn(async () => undefined),
       verifyForgeInvocation: vi.fn(async () => context),

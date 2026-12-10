@@ -2,7 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { AppError } from "../errors/app-error.js";
+import type { CheckProjectPermissions } from "../jira/permissions.js";
 import type { ListProjectVersions } from "../jira/versions.js";
+import { requireProjectPermission, requireUserContext } from "./guards.js";
 
 const projectVersionParamsSchema = z
   .object({
@@ -13,6 +15,7 @@ const projectVersionParamsSchema = z
 export function registerProjectVersionRoutes(
   server: FastifyInstance,
   listProjectVersions: ListProjectVersions,
+  checkProjectPermissions: CheckProjectPermissions,
 ): void {
   server.get<{ Params: { projectKey: string } }>(
     "/api/projects/:projectKey/versions",
@@ -23,15 +26,13 @@ export function registerProjectVersionRoutes(
         throw new AppError("INVALID_JIRA_PROJECT", "The Jira project key is invalid", 400);
       }
 
-      const context = request.forgeContext;
-
-      if (!context) {
-        throw new Error("Authenticated Forge context was not initialized");
-      }
-
-      if (!context.userToken) {
-        throw new AppError("FORGE_USER_AUTH_REQUIRED", "Jira user authorization is required", 401);
-      }
+      const context = requireUserContext(request);
+      await requireProjectPermission(
+        checkProjectPermissions,
+        context,
+        input.data.projectKey,
+        "BROWSE",
+      );
 
       return listProjectVersions({
         apiBaseUrl: context.apiBaseUrl,

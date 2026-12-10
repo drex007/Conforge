@@ -12,6 +12,11 @@ export { appInstallations } from "./database/schema/index.js";
 export { AppError } from "./errors/app-error.js";
 export { createJiraVersionClient, type ListProjectVersions } from "./jira/versions.js";
 export {
+  createJiraPermissionClient,
+  type CheckProjectPermissions,
+  type ProjectPermissions,
+} from "./jira/permissions.js";
+export {
   createJiraIncomingBlockerClient,
   type JiraIncomingBlockerSnapshot,
   type ResolveJiraIncomingBlockers,

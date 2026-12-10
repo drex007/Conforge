@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppError } from "../../apps/api/src/errors/app-error.js";
 import { buildServer } from "../../apps/api/src/server.js";
@@ -8,6 +8,10 @@ const servers: Array<ReturnType<typeof buildServer>> = [];
 
 function createTestServer(readinessProbe: () => Promise<void> = async () => undefined) {
   const server = buildServer({
+    checkProjectPermissions: vi.fn(async () => ({
+      canAdministerProject: true,
+      canBrowseProject: true,
+    })),
     forgeAuthentication: {
       registerInstallation: async () => undefined,
       verifyForgeInvocation: async () => {

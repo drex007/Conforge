@@ -7,9 +7,11 @@ import type { Environment } from "./config/environment.js";
 import { registerErrorHandling } from "./errors/handler.js";
 import { createLoggerOptions } from "./logging/options.js";
 import { registerHealthRoutes, type ReadinessProbe } from "./routes/health.js";
+import type { CheckProjectPermissions } from "./jira/permissions.js";
 import type { ListProjectVersions } from "./jira/versions.js";
 
 export interface BuildServerOptions {
+  checkProjectPermissions: CheckProjectPermissions;
   forgeAuthentication: {
     registerInstallation: RegisterInstallation;
     verifyForgeInvocation: VerifyForgeInvocation;
@@ -33,6 +35,7 @@ export function buildServer(options: BuildServerOptions) {
   registerHealthRoutes(server, options.readinessProbe);
   server.register(registerForgeProtectedRoutes, {
     ...options.forgeAuthentication,
+    checkProjectPermissions: options.checkProjectPermissions,
     listProjectVersions: options.listProjectVersions,
     loadReleaseAssessment: options.loadReleaseAssessment,
   });

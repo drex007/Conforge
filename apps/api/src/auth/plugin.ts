@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { LoadReleaseAssessment } from "../assessment/service.js";
 import { AppError } from "../errors/app-error.js";
+import type { CheckProjectPermissions } from "../jira/permissions.js";
 import type { ListProjectVersions } from "../jira/versions.js";
 import { registerProjectVersionRoutes } from "../routes/project-versions.js";
 import { registerReleaseAssessmentRoute } from "../routes/release-assessment.js";
@@ -26,6 +27,7 @@ export interface InstallationRegistration {
 export type RegisterInstallation = (installation: InstallationRegistration) => Promise<void>;
 
 export interface ForgeAuthPluginOptions {
+  checkProjectPermissions: CheckProjectPermissions;
   listProjectVersions: ListProjectVersions;
   loadReleaseAssessment: LoadReleaseAssessment;
   registerInstallation: RegisterInstallation;
@@ -80,7 +82,15 @@ export async function registerForgeProtectedRoutes(
     });
   });
 
-  registerProjectVersionRoutes(server, options.listProjectVersions);
-  registerReleaseAssessmentRoute(server, options.loadReleaseAssessment);
+  registerProjectVersionRoutes(
+    server,
+    options.listProjectVersions,
+    options.checkProjectPermissions,
+  );
+  registerReleaseAssessmentRoute(
+    server,
+    options.loadReleaseAssessment,
+    options.checkProjectPermissions,
+  );
   registerSessionRoute(server);
 }

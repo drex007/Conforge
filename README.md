@@ -80,6 +80,12 @@ requests concurrently. A failure in either independent evidence source produces 
 coverage while retaining results from the other sources; failure to load the foundational Jira
 release remains a safe API error. The response uses the shared release-assessment contract.
 
+Every `/api/projects/:projectKey/...` route checks the caller's current Jira project permissions
+on the server with `GET /rest/api/3/mypermissions` before loading any evidence. Reading versions,
+assessments, and stored release records requires Browse Projects; recording a decision or outcome
+additionally requires Administer Projects. Direct resolver or endpoint invocations go through the
+same checks as the dashboard.
+
 The Jira adapter also provides an internal release-work snapshot for the assessment service.
 It verifies the selected version belongs to the requested project, then uses Jira enhanced
 JQL cursor pagination to load only status categories, labels, assignees, issue-security

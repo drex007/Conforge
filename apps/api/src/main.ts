@@ -5,6 +5,7 @@ import { checkDatabaseConnection, createDatabasePool } from "./database/client.j
 import { createInstallationRegistrar } from "./database/installations.js";
 import { createDatabase } from "./database/orm.js";
 import { createJiraIncomingBlockerClient } from "./jira/blockers.js";
+import { createJiraPermissionClient } from "./jira/permissions.js";
 import { createJiraReleaseWorkClient } from "./jira/release-work.js";
 import { createJiraVersionClient } from "./jira/versions.js";
 import { buildServer } from "./server.js";
@@ -19,6 +20,7 @@ const loadReleaseAssessment = createReleaseAssessmentService({
   resolveJiraIncomingBlockers: createJiraIncomingBlockerClient(),
 });
 const server = buildServer({
+  checkProjectPermissions: createJiraPermissionClient(),
   forgeAuthentication: {
     registerInstallation: createInstallationRegistrar(database),
     verifyForgeInvocation: createForgeFitVerifier({

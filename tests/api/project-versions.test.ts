@@ -20,6 +20,10 @@ const servers: Array<ReturnType<typeof buildServer>> = [];
 
 function createServer(listProjectVersions: ListProjectVersions) {
   const server = buildServer({
+    checkProjectPermissions: vi.fn(async () => ({
+      canAdministerProject: true,
+      canBrowseProject: true,
+    })),
     forgeAuthentication: {
       registerInstallation: vi.fn(async () => undefined),
       verifyForgeInvocation: vi.fn(async () => forgeContext),
