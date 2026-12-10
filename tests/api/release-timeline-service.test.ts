@@ -72,7 +72,9 @@ function setup(options: { readiness?: ReadinessStatus; released?: boolean } = {}
     checkedAt: "2026-12-01T10:00:00.000Z",
     coverage: [],
     findings: [],
+    areaTags: [],
     historicalMatches: [],
+    historyStatus: "AVAILABLE" as const,
     readiness: state.readiness,
     release: release(),
   }));

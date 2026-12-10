@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
+import { createReviewUrlBuilder } from "../assessment/review-url.js";
 import type { LoadReleaseAssessment } from "../assessment/service.js";
 import { AppError } from "../errors/app-error.js";
 import type { CheckProjectPermissions } from "../jira/permissions.js";
@@ -47,7 +48,14 @@ export function registerReleaseAssessmentRoute(
       return loadReleaseAssessment({
         apiBaseUrl: context.apiBaseUrl,
         cloudId: context.cloudId,
+        installationRecordId: context.installationRecordId,
         projectKey: input.data.projectKey,
+        reviewUrlForVersion: createReviewUrlBuilder({
+          appId: context.appId,
+          environmentId: context.environmentId,
+          projectKey: input.data.projectKey,
+          siteUrl: context.siteUrl,
+        }),
         siteUrl: context.siteUrl,
         userToken: context.userToken,
         versionId: input.data.versionId,

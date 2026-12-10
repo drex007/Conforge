@@ -48,7 +48,9 @@ describe("release assessment contract", () => {
       checkedAt: "2026-11-29T12:00:00Z",
       coverage: completeCoverage,
       findings: [],
+      areaTags: [],
       historicalMatches: [],
+      historyStatus: "AVAILABLE" as const,
       readiness: "READY",
       release,
     });
@@ -69,7 +71,9 @@ describe("release assessment contract", () => {
         },
       ],
       findings: [],
+      areaTags: [],
       historicalMatches: [],
+      historyStatus: "AVAILABLE" as const,
       readiness: "READY",
       release,
     });
@@ -82,7 +86,9 @@ describe("release assessment contract", () => {
       checkedAt: "2026-11-29T12:00:00Z",
       coverage: completeCoverage,
       findings: [],
+      areaTags: [],
       historicalMatches: [],
+      historyStatus: "AVAILABLE" as const,
       readiness: "BLOCKED",
       release,
     });

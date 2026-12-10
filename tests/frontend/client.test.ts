@@ -62,7 +62,9 @@ const assessment = {
     },
   ],
   findings: [],
+  areaTags: [],
   historicalMatches: [],
+  historyStatus: "AVAILABLE" as const,
   readiness: "READY",
   release,
 };

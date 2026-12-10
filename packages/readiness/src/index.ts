@@ -110,6 +110,8 @@ export interface ReleaseVersionEvidence {
 
 export type EvaluateReleaseAssessmentInput = {
   checkedAt: string;
+  /** Prior project outcomes, or null when stored history could not be read. */
+  historicalOutcomes?: HistoricalOutcomeEvidence[] | null;
   incomingBlockers: Omit<EvaluateJiraIncomingBlockerRulesInput, "siteUrl"> | null;
   linkedPullRequests: LinkedPullRequestAssessmentInput | null;
   release: ReleaseVersionEvidence;
@@ -117,11 +119,40 @@ export type EvaluateReleaseAssessmentInput = {
   siteUrl: string;
 };
 
+export type OutcomeStatus = "SUCCEEDED" | "ISSUES_OBSERVED" | "ROLLED_BACK";
+export type HistoryStatus = "AVAILABLE" | "UNAVAILABLE";
+
+/** A completed rollout outcome from an earlier version of the same project. */
+export interface HistoricalOutcomeEvidence {
+  areaTags: string[];
+  decision: "SHIP" | "HOLD";
+  lesson: string;
+  observation: string;
+  originalReviewUrl: string;
+  outcome: OutcomeStatus;
+  recordedAt: string;
+  versionId: string;
+  versionName: string;
+}
+
+export interface HistoricalMatch {
+  decision: "SHIP" | "HOLD";
+  lesson: string;
+  observation: string;
+  originalReviewUrl: string;
+  outcome: OutcomeStatus;
+  sharedAreaTags: string[];
+  versionId: string;
+  versionName: string;
+}
+
 export interface ReleaseAssessmentResult {
+  areaTags: string[];
   checkedAt: string;
   coverage: SourceCoverage[];
   findings: ReadinessFinding[];
-  historicalMatches: [];
+  historicalMatches: HistoricalMatch[];
+  historyStatus: HistoryStatus;
   readiness: ReadinessStatus;
   release: ReleaseVersionEvidence;
 }
@@ -505,11 +536,25 @@ export function evaluateReleaseAssessment(
     ...(pullRequestResult?.findings ?? []),
   ].sort(compareFindings);
 
+  const areaTags = [
+    ...new Set(input.releaseIssues.flatMap((issue) => issue.labels.filter(isAreaTag))),
+  ].sort();
+  const historicalOutcomes = input.historicalOutcomes === undefined ? [] : input.historicalOutcomes;
+
   return {
+    areaTags,
     checkedAt: input.checkedAt,
     coverage,
     findings,
-    historicalMatches: [],
+    // Past outcomes are advisory: they are reported beside readiness and never change it.
+    historicalMatches: historicalOutcomes
+      ? matchHistoricalOutcomes({
+          currentAreaTags: areaTags,
+          currentVersionId: input.release.id,
+          outcomes: historicalOutcomes,
+        })
+      : [],
+    historyStatus: historicalOutcomes ? "AVAILABLE" : "UNAVAILABLE",
     readiness: determineReadiness({ coverage, findings }),
     release: input.release,
   };
@@ -558,4 +603,50 @@ export function collectProjectVisibleAreaTags(
   }
 
   return [...tags].sort();
+}
+
+export const MAX_HISTORICAL_MATCHES = 3;
+
+export interface MatchHistoricalOutcomesInput {
+  currentAreaTags: string[];
+  currentVersionId: string;
+  limit?: number;
+  outcomes: HistoricalOutcomeEvidence[];
+}
+
+/**
+ * Exact-tag matching so a reviewer can reproduce why a lesson appeared: rank prior outcomes by
+ * the number of shared `conforge-area-*` tags, then by the most recent outcome.
+ */
+export function matchHistoricalOutcomes(input: MatchHistoricalOutcomesInput): HistoricalMatch[] {
+  const current = new Set(input.currentAreaTags.filter(isAreaTag));
+
+  if (current.size === 0) {
+    return [];
+  }
+
+  return input.outcomes
+    .filter((outcome) => outcome.versionId !== input.currentVersionId)
+    .map((outcome) => ({
+      outcome,
+      shared: [...new Set(outcome.areaTags)].filter((tag) => current.has(tag)).sort(),
+    }))
+    .filter((candidate) => candidate.shared.length > 0)
+    .sort(
+      (left, right) =>
+        right.shared.length - left.shared.length ||
+        Date.parse(right.outcome.recordedAt) - Date.parse(left.outcome.recordedAt) ||
+        left.outcome.versionId.localeCompare(right.outcome.versionId),
+    )
+    .slice(0, input.limit ?? MAX_HISTORICAL_MATCHES)
+    .map(({ outcome, shared }) => ({
+      decision: outcome.decision,
+      lesson: outcome.lesson,
+      observation: outcome.observation,
+      originalReviewUrl: outcome.originalReviewUrl,
+      outcome: outcome.outcome,
+      sharedAreaTags: shared,
+      versionId: outcome.versionId,
+      versionName: outcome.versionName,
+    }));
 }

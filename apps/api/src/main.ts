@@ -25,6 +25,10 @@ const releaseEventStore = createPostgresReleaseEventStore(database);
 const loadReleaseAssessment = createReleaseAssessmentService({
   loadJiraReleaseWork,
   loadLinkedPullRequests: createTeamworkGraphPullRequestClient(),
+  onHistoryError: (error) => {
+    server.log.error({ err: error }, "Historical outcome lookup failed");
+  },
+  releaseEvents: releaseEventStore,
   resolveJiraIncomingBlockers: createJiraIncomingBlockerClient(),
 });
 const server = buildServer({

@@ -32,7 +32,9 @@ const assessment = {
     },
   ],
   findings: [],
+  areaTags: [],
   historicalMatches: [],
+  historyStatus: "AVAILABLE" as const,
   readiness: "NEEDS_REVIEW",
   release: {
     archived: false,

@@ -147,7 +147,16 @@ findings globally by severity and stable ID, and gives blocking evidence precede
 readiness status. A requested reviewer is the preferred pull-request contact; when none still needs
 to act, the evaluator falls back to an assignee from a corresponding Jira release issue. A failed
 independent blocker or pull-request source is reported as unavailable while already verified
-evidence is retained. Historical matches remain empty until the release event store is added.
+evidence is retained.
+
+Historical matching compares the `conforge-area-<slug>` labels on the release's visible issues
+with the area tags saved by completed outcomes on other versions of the same project. The lookup
+is bounded to the 50 most recent project outcomes and excludes the current version. Exact matches
+are ranked by shared-tag count, then most recent outcome, and up to three are returned with their
+shared tags, original decision, outcome, observation, lesson, and a link back to the original
+Conforge review. Matches are advisory and never change readiness. The assessment also returns the
+release's visible `areaTags` and a `historyStatus` so the dashboard can tell "no tags", "no
+matches", and "history unavailable" apart.
 
 Useful individual commands:
 

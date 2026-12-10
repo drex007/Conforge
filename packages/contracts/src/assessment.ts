@@ -90,12 +90,17 @@ export const getReleaseAssessmentRequestSchema = z
   })
   .strict();
 
+export const historyStatusSchema = z.enum(["AVAILABLE", "UNAVAILABLE"]);
+
 export const releaseAssessmentSchema = z
   .object({
+    /** `conforge-area-*` labels on release issues visible to the viewer. */
+    areaTags: areaTagsSchema,
     checkedAt: dateTimeSchema,
     coverage: z.array(sourceCoverageSchema).length(coverageSourceSchema.options.length),
     findings: z.array(releaseFindingSchema),
     historicalMatches: z.array(historicalMatchSchema).max(3),
+    historyStatus: historyStatusSchema,
     readiness: readinessStatusSchema,
     release: releaseVersionSchema,
   })
@@ -164,5 +169,6 @@ export type ReadinessStatus = z.infer<typeof readinessStatusSchema>;
 export type ReleaseFinding = z.infer<typeof releaseFindingSchema>;
 export type SourceCoverage = z.infer<typeof sourceCoverageSchema>;
 export type HistoricalMatch = z.infer<typeof historicalMatchSchema>;
+export type HistoryStatus = z.infer<typeof historyStatusSchema>;
 export type GetReleaseAssessmentRequest = z.infer<typeof getReleaseAssessmentRequestSchema>;
 export type ReleaseAssessment = z.infer<typeof releaseAssessmentSchema>;

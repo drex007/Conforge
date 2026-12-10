@@ -5,6 +5,7 @@ import { AppError } from "../../apps/api/src/errors/app-error.js";
 import type { JiraIncomingBlockerSnapshot } from "../../apps/api/src/jira/blockers.js";
 import type { JiraReleaseWorkSnapshot } from "../../apps/api/src/jira/release-work.js";
 import type { LinkedPullRequestSnapshot } from "../../apps/api/src/teamwork-graph/pull-requests.js";
+import type { StoredReleaseEvent } from "../../apps/api/src/release-events/store.js";
 import { releaseAssessmentSchema } from "../../packages/contracts/src/index.js";
 
 const releaseWork: JiraReleaseWorkSnapshot = {
@@ -177,5 +178,108 @@ describe("release assessment service", () => {
     await expect(loadAssessment(serviceInput)).rejects.toBe(error);
     expect(resolveJiraIncomingBlockers).not.toHaveBeenCalled();
     expect(loadLinkedPullRequests).not.toHaveBeenCalled();
+  });
+});
+
+describe("release assessment history", () => {
+  const releaseWorkWithTag: JiraReleaseWorkSnapshot = {
+    ...releaseWork,
+    issues: releaseWork.issues.map((issue) => ({
+      ...issue,
+      labels: [...issue.labels, "conforge-area-card-issuance"],
+    })),
+  };
+
+  function createService(listRecentProjectOutcomes: () => Promise<StoredReleaseEvent[]>) {
+    const onHistoryError = vi.fn();
+    const listOutcomes = vi.fn(listRecentProjectOutcomes);
+    const service = createReleaseAssessmentService({
+      loadJiraReleaseWork: vi.fn(async () => releaseWorkWithTag),
+      loadLinkedPullRequests: vi.fn(async () => mergedPullRequest),
+      now: () => new Date("2026-12-01T10:00:00.000Z"),
+      onHistoryError,
+      releaseEvents: { listRecentProjectOutcomes: listOutcomes },
+      resolveJiraIncomingBlockers: vi.fn(async () => emptyBlockers),
+    });
+
+    return { listOutcomes, onHistoryError, service };
+  }
+
+  const historyInput = {
+    ...serviceInput,
+    installationRecordId: "installation-1",
+    reviewUrlForVersion: (versionId: string) =>
+      `https://conforge-test.atlassian.net/jira/software/projects/PAY/apps/a/e/versions/${versionId}`,
+  };
+
+  it("matches recent project outcomes with shared area tags", async () => {
+    const { listOutcomes, service } = createService(async () => [
+      {
+        authorAccountId: "lead-1",
+        createdAt: new Date("2026-11-01T00:00:00.000Z"),
+        eventType: "OUTCOME",
+        id: "4c7b8e0a-7f1b-4f5e-8f55-5b8f5a6f9d21",
+        payload: {
+          areaTags: ["conforge-area-card-issuance"],
+          decision: "SHIP",
+          lesson: "Verify the balance with a background provider call.",
+          observation: "The provider omitted the card balance.",
+          outcome: "ISSUES_OBSERVED",
+          shipDecisionEventId: "0b8d7c6e-1a2b-4c3d-9e8f-7a6b5c4d3e2f",
+          versionName: "Card Issuance 2.4",
+        },
+        projectId: "10000",
+        requestFingerprint: "x",
+        requestId: "2f8e3a1c-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
+        revision: 2,
+        versionId: "9999",
+      },
+      {
+        authorAccountId: "lead-1",
+        createdAt: new Date("2026-11-02T00:00:00.000Z"),
+        eventType: "OUTCOME",
+        id: "5c7b8e0a-7f1b-4f5e-8f55-5b8f5a6f9d21",
+        payload: { malformed: true },
+        projectId: "10000",
+        requestFingerprint: "y",
+        requestId: "3f8e3a1c-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
+        revision: 2,
+        versionId: "9998",
+      },
+    ]);
+
+    const assessment = releaseAssessmentSchema.parse(await service(historyInput));
+
+    expect(listOutcomes).toHaveBeenCalledWith({
+      excludeVersionId: "10001",
+      installationRecordId: "installation-1",
+      limit: 50,
+      projectId: "10000",
+    });
+    expect(assessment.historicalMatches).toEqual([
+      {
+        decision: "SHIP",
+        lesson: "Verify the balance with a background provider call.",
+        observation: "The provider omitted the card balance.",
+        originalReviewUrl:
+          "https://conforge-test.atlassian.net/jira/software/projects/PAY/apps/a/e/versions/9999",
+        outcome: "ISSUES_OBSERVED",
+        sharedAreaTags: ["conforge-area-card-issuance"],
+        versionId: "9999",
+        versionName: "Card Issuance 2.4",
+      },
+    ]);
+  });
+
+  it("keeps the assessment when stored history cannot be read", async () => {
+    const { onHistoryError, service } = createService(async () => {
+      throw new Error("database offline");
+    });
+
+    const assessment = releaseAssessmentSchema.parse(await service(historyInput));
+
+    expect(assessment.historyStatus).toBe("UNAVAILABLE");
+    expect(assessment.readiness).toBe("READY");
+    expect(onHistoryError).toHaveBeenCalledOnce();
   });
 });

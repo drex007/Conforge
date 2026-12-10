@@ -62,7 +62,9 @@ const assessment = {
       summary: "Payments PR 1 is open.",
     },
   ],
+  areaTags: [],
   historicalMatches: [],
+  historyStatus: "AVAILABLE" as const,
   readiness: "BLOCKED",
   release: {
     archived: false,

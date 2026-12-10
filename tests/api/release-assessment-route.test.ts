@@ -51,7 +51,9 @@ const assessment = {
     },
   ],
   findings: [],
-  historicalMatches: [] as [],
+  areaTags: [],
+  historicalMatches: [],
+  historyStatus: "AVAILABLE" as const,
   readiness: "READY" as const,
   release: {
     archived: false,
@@ -113,11 +115,17 @@ describe("release assessment route", () => {
     expect(loadReleaseAssessment).toHaveBeenCalledWith({
       apiBaseUrl: "https://api.atlassian.com/ex/jira/cloud-1",
       cloudId: "cloud-1",
+      installationRecordId: "installation-record-1",
       projectKey: "PAY",
+      reviewUrlForVersion: expect.any(Function),
       siteUrl: "https://conforge-test.atlassian.net",
       userToken: "jira-user-token",
       versionId: "10001",
     });
+    const [input] = loadReleaseAssessment.mock.calls[0] ?? [];
+    expect(input?.reviewUrlForVersion?.("10000")).toBe(
+      "https://conforge-test.atlassian.net/jira/software/projects/PAY/apps/11111111-1111-4111-8111-111111111111/66666666-6666-4666-8666-666666666666/versions/10000",
+    );
   });
 
   it("requires the current Forge user's Jira token", async () => {

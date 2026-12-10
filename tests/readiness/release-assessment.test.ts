@@ -64,7 +64,9 @@ describe("release assessment evaluation", () => {
     expect(assessment).toMatchObject({
       checkedAt: "2026-11-30T12:00:00.000Z",
       findings: [],
+      areaTags: [],
       historicalMatches: [],
+      historyStatus: "AVAILABLE" as const,
       readiness: "READY",
       release,
     });
