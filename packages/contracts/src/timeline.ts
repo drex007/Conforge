@@ -23,6 +23,8 @@ export const recordDecisionRequestSchema = z
   .object({
     acknowledgedRisk: z.boolean(),
     decision: decisionChoiceSchema,
+    /** The readiness status the lead reviewed when the decision form was opened. */
+    expectedAssessmentStatus: readinessStatusSchema,
     expectedRevision: revisionSchema,
     projectKey: projectKeySchema,
     reason: noteSchema,
@@ -129,6 +131,13 @@ export const writeEventResponseSchema = z
     }
   });
 
+export const outcomePreviewSchema = z
+  .object({
+    areaTags: areaTagsSchema,
+    released: z.boolean(),
+  })
+  .strict();
+
 export const getReleaseTimelineRequestSchema = z
   .object({
     projectKey: projectKeySchema,
@@ -146,3 +155,5 @@ export type OutcomeEvent = z.infer<typeof outcomeEventSchema>;
 export type ReleaseEvent = z.infer<typeof releaseEventSchema>;
 export type ReleaseTimeline = z.infer<typeof releaseTimelineSchema>;
 export type WriteEventResponse = z.infer<typeof writeEventResponseSchema>;
+export type OutcomePreview = z.infer<typeof outcomePreviewSchema>;
+export type TimelinePermissions = z.infer<typeof timelinePermissionsSchema>;

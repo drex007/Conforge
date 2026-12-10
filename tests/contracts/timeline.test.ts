@@ -12,6 +12,7 @@ describe("timeline contracts", () => {
     const result = recordDecisionRequestSchema.parse({
       acknowledgedRisk: true,
       decision: "SHIP",
+      expectedAssessmentStatus: "NEEDS_REVIEW",
       expectedRevision: 2,
       projectKey: "PAY",
       reason: "All required evidence has been verified.",

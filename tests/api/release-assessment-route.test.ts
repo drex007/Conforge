@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LoadReleaseAssessment } from "../../apps/api/src/assessment/service.js";
 import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.js";
 import { buildServer } from "../../apps/api/src/server.js";
+import { unusedReleaseTimeline } from "../support/stubs.js";
 import { releaseAssessmentSchema } from "../../packages/contracts/src/index.js";
 
 function forgeContext(siteUrl: string | undefined) {
@@ -82,6 +83,7 @@ function createServer(
     loadReleaseAssessment,
     logger: false,
     readinessProbe: async () => undefined,
+    releaseTimeline: unusedReleaseTimeline,
   });
 
   servers.push(server);

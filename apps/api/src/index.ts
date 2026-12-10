@@ -31,3 +31,9 @@ export {
   type LinkedPullRequestSnapshot,
   type LoadLinkedPullRequests,
 } from "./teamwork-graph/pull-requests.js";
+export {
+  createReleaseTimelineService,
+  type ReleaseTimelineService,
+} from "./release-events/service.js";
+export { createPostgresReleaseEventStore, type ReleaseEventStore } from "./release-events/store.js";
+export { releaseEvents } from "./database/schema/index.js";

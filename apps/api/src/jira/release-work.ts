@@ -232,6 +232,73 @@ function normalizeIssue(issue: z.infer<typeof jiraIssueSchema>): JiraReleaseWork
   };
 }
 
+export interface LoadJiraReleaseVersionInput {
+  apiBaseUrl: string;
+  projectKey: string;
+  userToken: string;
+  versionId: string;
+}
+
+export type LoadJiraReleaseVersion = (
+  input: LoadJiraReleaseVersionInput,
+) => Promise<ProjectVersion>;
+
+async function fetchReleaseVersion(
+  fetchJira: JiraFetch,
+  input: LoadJiraReleaseVersionInput,
+  requestTimeoutMs: number,
+): Promise<ProjectVersion> {
+  const versionId = jiraIdSchema.safeParse(input.versionId);
+
+  if (!versionId.success) {
+    throw new AppError("INVALID_RELEASE_ID", "The Jira release ID is invalid", 400);
+  }
+
+  const versionValue = await requestJira(
+    fetchJira,
+    apiUrl(input.apiBaseUrl, `/rest/api/3/version/${encodeURIComponent(versionId.data)}`),
+    {
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${input.userToken}`,
+      },
+      method: "GET",
+    },
+    requestTimeoutMs,
+    "Jira release not found",
+  );
+
+  const version = jiraVersionSchema.safeParse(versionValue);
+
+  if (!version.success) {
+    throw new AppError("INVALID_JIRA_RESPONSE", "Jira returned an invalid release", 502);
+  }
+
+  if (version.data.project.toUpperCase() !== input.projectKey.toUpperCase()) {
+    throw new AppError("RELEASE_NOT_FOUND", "Jira release not found in this project", 404);
+  }
+
+  return {
+    archived: version.data.archived,
+    id: version.data.id,
+    name: version.data.name,
+    projectId: version.data.projectId,
+    projectKey: version.data.project,
+    releaseDate: version.data.releaseDate ?? null,
+    released: version.data.released,
+  };
+}
+
+/** Loads one version under the caller's identity and verifies it belongs to the project. */
+export function createJiraReleaseVersionClient(
+  options: Omit<JiraReleaseWorkClientOptions, "maxPages"> = {},
+): LoadJiraReleaseVersion {
+  const fetchJira = options.fetch ?? fetch;
+  const requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
+
+  return async (input) => fetchReleaseVersion(fetchJira, input, requestTimeoutMs);
+}
+
 export function createJiraReleaseWorkClient(
   options: JiraReleaseWorkClientOptions = {},
 ): LoadJiraReleaseWork {
@@ -240,45 +307,7 @@ export function createJiraReleaseWorkClient(
   const requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
 
   return async (input) => {
-    const versionId = jiraIdSchema.safeParse(input.versionId);
-
-    if (!versionId.success) {
-      throw new AppError("INVALID_RELEASE_ID", "The Jira release ID is invalid", 400);
-    }
-
-    const versionValue = await requestJira(
-      fetchJira,
-      apiUrl(input.apiBaseUrl, `/rest/api/3/version/${encodeURIComponent(versionId.data)}`),
-      {
-        headers: {
-          accept: "application/json",
-          authorization: `Bearer ${input.userToken}`,
-        },
-        method: "GET",
-      },
-      requestTimeoutMs,
-      "Jira release not found",
-    );
-
-    const version = jiraVersionSchema.safeParse(versionValue);
-
-    if (!version.success) {
-      throw new AppError("INVALID_JIRA_RESPONSE", "Jira returned an invalid release", 502);
-    }
-
-    if (version.data.project.toUpperCase() !== input.projectKey.toUpperCase()) {
-      throw new AppError("RELEASE_NOT_FOUND", "Jira release not found in this project", 404);
-    }
-
-    const release: ProjectVersion = {
-      archived: version.data.archived,
-      id: version.data.id,
-      name: version.data.name,
-      projectId: version.data.projectId,
-      projectKey: version.data.project,
-      releaseDate: version.data.releaseDate ?? null,
-      released: version.data.released,
-    };
+    const release = await fetchReleaseVersion(fetchJira, input, requestTimeoutMs);
     const issues: JiraReleaseWorkItem[] = [];
     const issueIds = new Set<string>();
     const pageTokens = new Set<string>();

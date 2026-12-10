@@ -100,6 +100,24 @@ assessments, and stored release records requires Browse Projects; recording a de
 additionally requires Administer Projects. Direct resolver or endpoint invocations go through the
 same checks as the dashboard.
 
+Release history routes record human decisions separately from the computed assessment:
+
+- `GET /api/projects/:projectKey/versions/:versionId/timeline` returns the ordered decision and
+  outcome events, the current revision, and whether the caller may record a decision or outcome.
+- `POST .../decisions` records `SHIP` or `HOLD` with a reason. The server re-reads the assessment
+  before writing, stores the readiness status and check time it saw, and rejects the write with
+  `ASSESSMENT_CHANGED` if the status differs from the one the lead reviewed. Shipping while the
+  release is not `READY` requires `acknowledgedRisk` (`ACKNOWLEDGEMENT_REQUIRED` otherwise).
+- `GET .../outcome-preview` lists the project-visible `conforge-area-*` tags that an outcome
+  would store, so the author can see them before saving.
+- `POST .../outcomes` records `SUCCEEDED`, `ISSUES_OBSERVED`, or `ROLLED_BACK` with an
+  observation and lesson. Jira must report the version as released and the request must
+  reference the latest decision, which must be `SHIP`. One outcome completes the timeline.
+
+Writes carry a client `requestId` and `expectedRevision`. Conflicts return `409` with
+`details.currentRevision`. The author comes from the signed invocation token and the timestamp
+from server time. Conforge never changes Jira's release state.
+
 The Jira adapter also provides an internal release-work snapshot for the assessment service.
 It verifies the selected version belongs to the requested project, then uses Jira enhanced
 JQL cursor pagination to load only status categories, labels, assignees, issue-security

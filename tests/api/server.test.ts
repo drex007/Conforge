@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppError } from "../../apps/api/src/errors/app-error.js";
 import { buildServer } from "../../apps/api/src/server.js";
+import { unusedReleaseTimeline } from "../support/stubs.js";
 import { apiErrorResponseSchema } from "../../packages/contracts/src/index.js";
 
 const servers: Array<ReturnType<typeof buildServer>> = [];
@@ -24,6 +25,7 @@ function createTestServer(readinessProbe: () => Promise<void> = async () => unde
     },
     logger: false,
     readinessProbe,
+    releaseTimeline: unusedReleaseTimeline,
   });
   servers.push(server);
   return server;

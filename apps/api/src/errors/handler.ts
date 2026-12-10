@@ -1,16 +1,17 @@
 import type { FastifyInstance } from "fastify";
 
-import { AppError } from "./app-error.js";
+import { AppError, type AppErrorDetails } from "./app-error.js";
 
 interface ErrorResponse {
   error: {
     code: string;
+    details?: AppErrorDetails;
     message: string;
   };
 }
 
-function errorResponse(code: string, message: string): ErrorResponse {
-  return { error: { code, message } };
+function errorResponse(code: string, message: string, details?: AppErrorDetails): ErrorResponse {
+  return { error: { code, ...(details ? { details } : {}), message } };
 }
 
 function isValidationError(error: unknown): error is { validation: unknown } {
@@ -25,7 +26,9 @@ export function registerErrorHandling(server: FastifyInstance): void {
   server.setErrorHandler((error, request, reply) => {
     if (error instanceof AppError) {
       request.log.info({ code: error.code, err: error }, "Request rejected");
-      return reply.status(error.statusCode).send(errorResponse(error.code, error.message));
+      return reply
+        .status(error.statusCode)
+        .send(errorResponse(error.code, error.message, error.details));
     }
 
     if (isValidationError(error)) {

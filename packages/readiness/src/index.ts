@@ -529,3 +529,33 @@ export function determineReadiness(input: DetermineReadinessInput): ReadinessSta
 
   return "READY";
 }
+
+const AREA_TAG_PATTERN = /^conforge-area-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function isAreaTag(label: string): boolean {
+  return label.length <= 255 && AREA_TAG_PATTERN.test(label);
+}
+
+/**
+ * Collects `conforge-area-<slug>` labels that are safe to store in project-visible history: only
+ * labels from visible release issues that Jira confirms have no issue-level security.
+ */
+export function collectProjectVisibleAreaTags(
+  issues: Array<{ hasIssueSecurity: boolean; labels: string[] }>,
+): string[] {
+  const tags = new Set<string>();
+
+  for (const issue of issues) {
+    if (issue.hasIssueSecurity) {
+      continue;
+    }
+
+    for (const label of issue.labels) {
+      if (isAreaTag(label)) {
+        tags.add(label);
+      }
+    }
+  }
+
+  return [...tags].sort();
+}

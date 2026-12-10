@@ -10,13 +10,14 @@
     "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
     "db:migrate": "tsx src/database/migrate.ts",
     "db:migrations:check": "drizzle-kit check --config=drizzle.config.ts",
-    "predev": "npm run build --workspace @conforge/readiness",
+    "predev": "npm run build --workspace @conforge/contracts --workspace @conforge/readiness",
     "dev": "tsx watch src/main.ts",
-    "prestart": "npm run build --workspace @conforge/readiness",
+    "prestart": "npm run build --workspace @conforge/contracts --workspace @conforge/readiness",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@conforge/contracts": "0.1.0",
     "@conforge/readiness": "0.1.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",

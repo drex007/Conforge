@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.js";
 import { buildServer } from "../../apps/api/src/server.js";
+import { unusedReleaseTimeline } from "../support/stubs.js";
 
 const forgeContext: ForgeInvocationContext = {
   accountId: "account-1",
@@ -36,6 +37,7 @@ describe("Forge authenticated routes", () => {
       loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
+      releaseTimeline: unusedReleaseTimeline,
     });
     servers.push(server);
 
@@ -63,6 +65,7 @@ describe("Forge authenticated routes", () => {
       loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
+      releaseTimeline: unusedReleaseTimeline,
     });
     servers.push(server);
 
@@ -92,6 +95,7 @@ describe("Forge authenticated routes", () => {
       loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
+      releaseTimeline: unusedReleaseTimeline,
     });
     servers.push(server);
 
@@ -133,6 +137,7 @@ describe("Forge authenticated routes", () => {
       loadReleaseAssessment: vi.fn(),
       logger: false,
       readinessProbe: async () => undefined,
+      releaseTimeline: unusedReleaseTimeline,
     });
     servers.push(server);
 

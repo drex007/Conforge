@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { releaseFindingSchema, sourceCoverageSchema } from "../../packages/contracts/src/index.js";
 import {
+  collectProjectVisibleAreaTags,
   determineReadiness,
   evaluateJiraReleaseRules,
   type JiraReleaseIssueEvidence,
@@ -183,5 +184,20 @@ describe("Jira release readiness rules", () => {
         siteUrl: "http://example.atlassian.net",
       }),
     ).toThrow("Jira evidence URLs must use HTTPS");
+  });
+});
+
+describe("project-visible area tags", () => {
+  it("collects sorted, unique area tags only from issues without issue security", () => {
+    expect(
+      collectProjectVisibleAreaTags([
+        { hasIssueSecurity: false, labels: ["conforge-area-payments", "conforge-required"] },
+        { hasIssueSecurity: true, labels: ["conforge-area-secret-project"] },
+        {
+          hasIssueSecurity: false,
+          labels: ["conforge-area-card-issuance", "conforge-area-payments", "conforge-area-Bad"],
+        },
+      ]),
+    ).toEqual(["conforge-area-card-issuance", "conforge-area-payments"]);
   });
 });

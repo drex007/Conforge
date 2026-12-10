@@ -14,6 +14,7 @@ export const apiErrorResponseSchema = z
           .string()
           .regex(/^[A-Z][A-Z0-9_]*$/)
           .max(100),
+        details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
         fieldErrors: z.record(z.string(), z.array(z.string().min(1))).optional(),
         message: z.string().trim().min(1).max(1_000),
       })

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.js";
 import type { ListProjectVersions } from "../../apps/api/src/jira/versions.js";
 import { buildServer } from "../../apps/api/src/server.js";
+import { unusedReleaseTimeline } from "../support/stubs.js";
 import { listProjectVersionsResponseSchema } from "../../packages/contracts/src/index.js";
 
 const forgeContext: ForgeInvocationContext = {
@@ -32,6 +33,7 @@ function createServer(listProjectVersions: ListProjectVersions) {
     loadReleaseAssessment: vi.fn(),
     logger: false,
     readinessProbe: async () => undefined,
+    releaseTimeline: unusedReleaseTimeline,
   });
 
   servers.push(server);

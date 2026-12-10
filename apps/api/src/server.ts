@@ -6,6 +6,7 @@ import type { VerifyForgeInvocation } from "./auth/forge-fit.js";
 import type { Environment } from "./config/environment.js";
 import { registerErrorHandling } from "./errors/handler.js";
 import { createLoggerOptions } from "./logging/options.js";
+import type { ReleaseTimelineService } from "./release-events/service.js";
 import { registerHealthRoutes, type ReadinessProbe } from "./routes/health.js";
 import type { CheckProjectPermissions } from "./jira/permissions.js";
 import type { ListProjectVersions } from "./jira/versions.js";
@@ -21,6 +22,7 @@ export interface BuildServerOptions {
   logger?: FastifyServerOptions["logger"];
   logLevel?: Environment["LOG_LEVEL"];
   readinessProbe: ReadinessProbe;
+  releaseTimeline: ReleaseTimelineService;
 }
 
 export function buildServer(options: BuildServerOptions) {
@@ -38,6 +40,7 @@ export function buildServer(options: BuildServerOptions) {
     checkProjectPermissions: options.checkProjectPermissions,
     listProjectVersions: options.listProjectVersions,
     loadReleaseAssessment: options.loadReleaseAssessment,
+    releaseTimeline: options.releaseTimeline,
   });
 
   return server;

@@ -6,16 +6,24 @@ import { createInstallationRegistrar } from "./database/installations.js";
 import { createDatabase } from "./database/orm.js";
 import { createJiraIncomingBlockerClient } from "./jira/blockers.js";
 import { createJiraPermissionClient } from "./jira/permissions.js";
-import { createJiraReleaseWorkClient } from "./jira/release-work.js";
+import {
+  createJiraReleaseVersionClient,
+  createJiraReleaseWorkClient,
+} from "./jira/release-work.js";
+import { createJiraUserNameResolver } from "./jira/users.js";
 import { createJiraVersionClient } from "./jira/versions.js";
+import { createReleaseTimelineService } from "./release-events/service.js";
+import { createPostgresReleaseEventStore } from "./release-events/store.js";
 import { buildServer } from "./server.js";
 import { createTeamworkGraphPullRequestClient } from "./teamwork-graph/pull-requests.js";
 
 const environment = parseEnvironment();
 const pool = createDatabasePool(environment.DATABASE_URL);
 const database = createDatabase(pool);
+const loadJiraReleaseWork = createJiraReleaseWorkClient();
+const releaseEventStore = createPostgresReleaseEventStore(database);
 const loadReleaseAssessment = createReleaseAssessmentService({
-  loadJiraReleaseWork: createJiraReleaseWorkClient(),
+  loadJiraReleaseWork,
   loadLinkedPullRequests: createTeamworkGraphPullRequestClient(),
   resolveJiraIncomingBlockers: createJiraIncomingBlockerClient(),
 });
@@ -34,6 +42,13 @@ const server = buildServer({
   readinessProbe: async () => {
     await checkDatabaseConnection(pool);
   },
+  releaseTimeline: createReleaseTimelineService({
+    loadJiraReleaseVersion: createJiraReleaseVersionClient(),
+    loadJiraReleaseWork,
+    loadReleaseAssessment,
+    resolveUserNames: createJiraUserNameResolver(),
+    store: releaseEventStore,
+  }),
 });
 
 server.addHook("onClose", async () => {
