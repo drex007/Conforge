@@ -3,7 +3,17 @@ import { z } from "zod";
 
 const FORGE_INVOCATION_ISSUER = "forge/invocation-token";
 const FORGE_JWKS_URL = "https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json";
-const FORGE_ENDPOINT_KEY = "conforge-api";
+/** Module keys allowed to call the remote: the UI resolver endpoint and the Rovo action. */
+export const FORGE_UI_ENDPOINT_KEY = "conforge-api";
+export const FORGE_ROVO_ENDPOINT_KEY = "conforge-rovo-api";
+export const FORGE_ROVO_ACTION_KEY = "get-release-assessment";
+const FORGE_MODULE_KEYS = new Set([
+  FORGE_UI_ENDPOINT_KEY,
+  FORGE_ROVO_ENDPOINT_KEY,
+  // The Rovo docs do not say whether an endpoint-backed action is signed with the endpoint key
+  // or the action key, so both are accepted.
+  FORGE_ROVO_ACTION_KEY,
+]);
 
 const nonEmptyString = z.string().trim().min(1);
 const forgeInstallationId = z
@@ -58,6 +68,7 @@ export interface ForgeInvocationContext {
   environmentId: string;
   environmentType: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
   installationId: string;
+  moduleKey: string;
   siteUrl?: string;
 }
 
@@ -105,7 +116,7 @@ export function createForgeFitVerifier(options: ForgeFitVerifierOptions): Verify
       throw new Error("Forge installation claims do not match");
     }
 
-    if (claims.app.module.key !== FORGE_ENDPOINT_KEY) {
+    if (!FORGE_MODULE_KEYS.has(claims.app.module.key)) {
       throw new Error("Forge invocation is for a different endpoint");
     }
 
@@ -113,15 +124,19 @@ export function createForgeFitVerifier(options: ForgeFitVerifierOptions): Verify
       throw new Error("Forge invocation is for a different environment");
     }
 
-    const cloudId = claims.context?.cloudId;
+    const jiraContexts = claims.app.installation.contexts.filter(
+      (context) => context.name === "jira" && context.cloudId,
+    );
+    // UI invocations carry the cloud ID in `context`. Other invocation types may omit it; then the
+    // signed installation must identify exactly one Jira site.
+    const cloudId =
+      claims.context?.cloudId ?? (jiraContexts.length === 1 ? jiraContexts[0]?.cloudId : undefined);
 
     if (!cloudId) {
       throw new Error("Forge invocation is missing the Jira cloud ID");
     }
 
-    const jiraContext = claims.app.installation.contexts.find(
-      (context) => context.name === "jira" && context.cloudId === cloudId,
-    );
+    const jiraContext = jiraContexts.find((context) => context.cloudId === cloudId);
 
     if (!jiraContext?.cloudId) {
       throw new Error("Forge invocation is not for an installed Jira context");
@@ -139,6 +154,7 @@ export function createForgeFitVerifier(options: ForgeFitVerifierOptions): Verify
         environmentId: claims.app.environment.id,
         environmentType: claims.app.environment.type,
         installationId: claims.app.installation.id,
+        moduleKey: claims.app.module.key,
       },
       {
         accountId: claims.principal,

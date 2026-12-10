@@ -90,8 +90,61 @@ describe("Forge Invocation Token verification", () => {
       environmentId: ENVIRONMENT_ID,
       environmentType: "DEVELOPMENT",
       installationId: INSTALLATION_ID,
+      moduleKey: "conforge-api",
       siteUrl: "https://conforge-test.atlassian.net",
     });
+  });
+
+  it.each(["conforge-rovo-api", "get-release-assessment"])(
+    "accepts the Rovo action module key %s and derives the cloud from the installation",
+    async (moduleKey) => {
+      const verify = createForgeFitVerifier({
+        appId: APP_ID,
+        environmentId: ENVIRONMENT_ID,
+        verificationKey: localJwks,
+      });
+      const payload = claims() as ReturnType<typeof claims> & { context?: unknown };
+      payload.app.module = { key: moduleKey, type: "core:endpoint" };
+      delete payload.context;
+
+      await expect(verify(await signFit(payload))).resolves.toMatchObject({
+        cloudId: CLOUD_ID,
+        moduleKey,
+      });
+    },
+  );
+
+  it("rejects other module keys", async () => {
+    const verify = createForgeFitVerifier({
+      appId: APP_ID,
+      environmentId: ENVIRONMENT_ID,
+      verificationKey: localJwks,
+    });
+    const payload = claims();
+    payload.app.module = { key: "another-endpoint", type: "core:endpoint" };
+
+    await expect(verify(await signFit(payload))).rejects.toThrow(
+      "Forge invocation is for a different endpoint",
+    );
+  });
+
+  it("requires the cloud ID when the installation spans several Jira sites", async () => {
+    const verify = createForgeFitVerifier({
+      appId: APP_ID,
+      environmentId: ENVIRONMENT_ID,
+      verificationKey: localJwks,
+    });
+    const payload = claims() as ReturnType<typeof claims> & { context?: unknown };
+    payload.app.installation.contexts.push({
+      apiBaseUrl: "https://api.atlassian.com/ex/jira/other",
+      cloudId: "other-cloud",
+      name: "jira",
+    });
+    delete payload.context;
+
+    await expect(verify(await signFit(payload))).rejects.toThrow(
+      "Forge invocation is missing the Jira cloud ID",
+    );
   });
 
   it("rejects a token issued for another audience", async () => {

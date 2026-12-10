@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.js";
 import type { ListProjectVersions } from "../../apps/api/src/jira/versions.js";
 import { buildServer } from "../../apps/api/src/server.js";
-import { unusedReleaseTimeline } from "../support/stubs.js";
+import { unusedReleaseTimeline, unusedRovoAssessmentAction } from "../support/stubs.js";
 import { listProjectVersionsResponseSchema } from "../../packages/contracts/src/index.js";
 
 const forgeContext: ForgeInvocationContext = {
@@ -15,6 +15,7 @@ const forgeContext: ForgeInvocationContext = {
     "ari:cloud:ecosystem::environment/11111111-1111-4111-8111-111111111111/66666666-6666-4666-8666-666666666666",
   environmentType: "DEVELOPMENT",
   installationId: "ari:cloud:ecosystem::installation/33333333-3333-4333-8333-333333333333",
+  moduleKey: "conforge-api",
 };
 
 const servers: Array<ReturnType<typeof buildServer>> = [];
@@ -34,6 +35,7 @@ function createServer(listProjectVersions: ListProjectVersions) {
     logger: false,
     readinessProbe: async () => undefined,
     releaseTimeline: unusedReleaseTimeline,
+    rovoAssessmentAction: unusedRovoAssessmentAction,
   });
 
   servers.push(server);

@@ -5,9 +5,11 @@ import { AppError } from "../errors/app-error.js";
 import type { CheckProjectPermissions } from "../jira/permissions.js";
 import type { ListProjectVersions } from "../jira/versions.js";
 import type { ReleaseTimelineService } from "../release-events/service.js";
+import type { RunRovoAssessmentAction } from "../rovo/release-assessment-action.js";
 import { registerProjectVersionRoutes } from "../routes/project-versions.js";
 import { registerReleaseAssessmentRoute } from "../routes/release-assessment.js";
 import { registerReleaseTimelineRoutes } from "../routes/release-timeline.js";
+import { registerRovoRoutes } from "../routes/rovo.js";
 import { registerSessionRoute } from "../routes/session.js";
 import type { ForgeInvocationContext, VerifyForgeInvocation } from "./forge-fit.js";
 
@@ -42,6 +44,7 @@ export interface ForgeAuthPluginOptions {
   loadReleaseAssessment: LoadReleaseAssessment;
   registerInstallation: RegisterInstallation;
   releaseTimeline: ReleaseTimelineService;
+  rovoAssessmentAction: RunRovoAssessmentAction;
   verifyForgeInvocation: VerifyForgeInvocation;
 }
 
@@ -104,5 +107,6 @@ export async function registerForgeProtectedRoutes(
     options.checkProjectPermissions,
   );
   registerReleaseTimelineRoutes(server, options.releaseTimeline, options.checkProjectPermissions);
+  registerRovoRoutes(server, options.rovoAssessmentAction);
   registerSessionRoute(server);
 }

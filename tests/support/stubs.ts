@@ -11,3 +11,8 @@ export const unusedReleaseTimeline: ReleaseTimelineService = {
   recordDecision: async () => unexpected(),
   recordOutcome: async () => unexpected(),
 };
+
+/** A Rovo action for server tests that do not exercise the Rovo route. */
+export const unusedRovoAssessmentAction = async (): Promise<never> => {
+  throw new Error("The Rovo action was not expected in this test");
+};

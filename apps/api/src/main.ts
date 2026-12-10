@@ -10,8 +10,10 @@ import {
   createJiraReleaseVersionClient,
   createJiraReleaseWorkClient,
 } from "./jira/release-work.js";
+import { createJiraSiteUrlResolver } from "./jira/site.js";
 import { createJiraUserNameResolver } from "./jira/users.js";
 import { createJiraVersionClient } from "./jira/versions.js";
+import { createRovoAssessmentAction } from "./rovo/release-assessment-action.js";
 import { createReleaseTimelineService } from "./release-events/service.js";
 import { createPostgresReleaseEventStore } from "./release-events/store.js";
 import { buildServer } from "./server.js";
@@ -31,8 +33,10 @@ const loadReleaseAssessment = createReleaseAssessmentService({
   releaseEvents: releaseEventStore,
   resolveJiraIncomingBlockers: createJiraIncomingBlockerClient(),
 });
+const checkProjectPermissions = createJiraPermissionClient();
+const listProjectVersions = createJiraVersionClient();
 const server = buildServer({
-  checkProjectPermissions: createJiraPermissionClient(),
+  checkProjectPermissions,
   forgeAuthentication: {
     registerInstallation: createInstallationRegistrar(database),
     verifyForgeInvocation: createForgeFitVerifier({
@@ -40,7 +44,7 @@ const server = buildServer({
       environmentId: environment.FORGE_ENVIRONMENT_ID,
     }),
   },
-  listProjectVersions: createJiraVersionClient(),
+  listProjectVersions,
   loadReleaseAssessment,
   logLevel: environment.LOG_LEVEL,
   readinessProbe: async () => {
@@ -52,6 +56,12 @@ const server = buildServer({
     loadReleaseAssessment,
     resolveUserNames: createJiraUserNameResolver(),
     store: releaseEventStore,
+  }),
+  rovoAssessmentAction: createRovoAssessmentAction({
+    checkProjectPermissions,
+    listProjectVersions,
+    loadReleaseAssessment,
+    resolveSiteUrl: createJiraSiteUrlResolver(),
   }),
 });
 

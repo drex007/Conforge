@@ -4,7 +4,7 @@ import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.j
 import { createJiraPermissionClient } from "../../apps/api/src/jira/permissions.js";
 import type { CheckProjectPermissions } from "../../apps/api/src/jira/permissions.js";
 import { buildServer } from "../../apps/api/src/server.js";
-import { unusedReleaseTimeline } from "../support/stubs.js";
+import { unusedReleaseTimeline, unusedRovoAssessmentAction } from "../support/stubs.js";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -103,6 +103,7 @@ const forgeContext: ForgeInvocationContext = {
     "ari:cloud:ecosystem::environment/11111111-1111-4111-8111-111111111111/66666666-6666-4666-8666-666666666666",
   environmentType: "DEVELOPMENT",
   installationId: "ari:cloud:ecosystem::installation/33333333-3333-4333-8333-333333333333",
+  moduleKey: "conforge-api",
   siteUrl: "https://conforge-test.atlassian.net",
 };
 
@@ -126,6 +127,7 @@ function createServer(checkProjectPermissions: CheckProjectPermissions) {
     logger: false,
     readinessProbe: async () => undefined,
     releaseTimeline: unusedReleaseTimeline,
+    rovoAssessmentAction: unusedRovoAssessmentAction,
   });
   servers.push(server);
 

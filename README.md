@@ -195,6 +195,30 @@ The selected release is reflected in the project page URL as `/versions/<version
 non-archived version of the project. The server validates the project and version again on every
 request.
 
+## Rovo agent
+
+`manifest.yml` registers the **Conforge Release Advisor** `rovo:agent` and one read-only
+`action`, `get-release-assessment`. The action is backed by the `conforge-rovo-api` Forge
+Remote endpoint (`POST /rovo/release-assessment`, user token enabled). It takes a project key and
+a version ID or exact version name. It checks the caller's Browse Projects permission, verifies
+that the version belongs to the project, and runs the same assessment service as the dashboard.
+The response carries the same readiness, findings, evidence URLs, contacts (names and roles only),
+coverage, and historical observations. It also includes a link to the dashboard review. When the
+project or release is missing, the action returns the visible releases so the agent can ask which
+one to review. Permission and source failures return `ok: false` with a safe message and an
+instruction not to fill gaps from memory. Decisions and outcomes can only be written from the
+dashboard.
+
+The dashboard's **Ask Conforge** card opens the agent with `rovo.open` and a prompt that names
+the selected project and version. When Rovo is not enabled for the site or cannot be opened from
+the page, the card shows a prompt to paste into standalone Rovo Chat.
+
+The Rovo documentation does not specify the request body an endpoint-backed action receives, or
+which module key its invocation token carries. The route reads inputs from the top level,
+`payload`, or `inputs`. The token verifier accepts the UI endpoint, the Rovo endpoint, and the
+action key. When the token omits the site URL, the API reads it from Jira `serverInfo`. Confirm
+these on a test site; see `docs/INSTALL.md`.
+
 Install and authenticate the Forge CLI, then register this source tree once:
 
 ```bash

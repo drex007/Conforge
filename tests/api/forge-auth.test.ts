@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.js";
 import { buildServer } from "../../apps/api/src/server.js";
-import { unusedReleaseTimeline } from "../support/stubs.js";
+import { unusedReleaseTimeline, unusedRovoAssessmentAction } from "../support/stubs.js";
 
 const forgeContext: ForgeInvocationContext = {
   accountId: "account-1",
@@ -13,6 +13,7 @@ const forgeContext: ForgeInvocationContext = {
     "ari:cloud:ecosystem::environment/11111111-1111-4111-8111-111111111111/66666666-6666-4666-8666-666666666666",
   environmentType: "DEVELOPMENT",
   installationId: "ari:cloud:ecosystem::installation/33333333-3333-4333-8333-333333333333",
+  moduleKey: "conforge-api",
   siteUrl: "https://conforge-test.atlassian.net",
 };
 
@@ -38,6 +39,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
+      rovoAssessmentAction: unusedRovoAssessmentAction,
     });
     servers.push(server);
 
@@ -66,6 +68,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
+      rovoAssessmentAction: unusedRovoAssessmentAction,
     });
     servers.push(server);
 
@@ -96,6 +99,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
+      rovoAssessmentAction: unusedRovoAssessmentAction,
     });
     servers.push(server);
 
@@ -138,6 +142,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
+      rovoAssessmentAction: unusedRovoAssessmentAction,
     });
     servers.push(server);
 

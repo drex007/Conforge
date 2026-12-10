@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AskConforge } from "./ask-conforge.js";
 import { AssessmentPanel } from "./assessment-panel.js";
 import type { ReleaseAssessment } from "./assessments.js";
 import { loadForgeShell, loadReleaseAssessment, type ForgeShellData } from "./forge/client.js";
@@ -326,6 +327,13 @@ export function App() {
                     refreshError={assessmentState.refreshError}
                     stale={assessmentState.stale}
                   />
+                  {projectKey ? (
+                    <AskConforge
+                      projectKey={projectKey}
+                      versionId={selectedVersion.id}
+                      versionName={selectedVersion.name}
+                    />
+                  ) : null}
                   <HistoryPanel
                     assessment={assessmentState.assessment}
                     onOpenVersion={(versionId) => {
