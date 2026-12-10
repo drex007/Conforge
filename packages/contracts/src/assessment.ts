@@ -18,12 +18,14 @@ export const findingCategorySchema = z.enum([
   "INCOMING_BLOCKER",
   "REQUIRED_VERIFICATION",
   "LINKED_PULL_REQUEST",
+  "LINKED_DEPLOYMENT",
 ]);
 export const coverageSourceSchema = z.enum([
   "JIRA_RELEASE_WORK",
   "JIRA_INCOMING_BLOCKERS",
   "JIRA_REQUIRED_VERIFICATION",
   "TEAMWORK_GRAPH_PULL_REQUESTS",
+  "TEAMWORK_GRAPH_DEPLOYMENTS",
 ]);
 export const coverageStatusSchema = z.enum(["COMPLETE", "INCOMPLETE", "UNAVAILABLE"]);
 export const contactRoleSchema = z.enum(["REQUESTED_REVIEWER", "JIRA_ASSIGNEE"]);

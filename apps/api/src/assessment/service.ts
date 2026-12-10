@@ -7,6 +7,7 @@ import {
 import type { ResolveJiraIncomingBlockers } from "../jira/blockers.js";
 import type { LoadJiraReleaseWork } from "../jira/release-work.js";
 import type { ReleaseEventStore, StoredReleaseEvent } from "../release-events/store.js";
+import type { LoadLinkedDeployments } from "../teamwork-graph/deployments.js";
 import type { LoadLinkedPullRequests } from "../teamwork-graph/pull-requests.js";
 
 /** The MVP bounds historical matching to the most recent outcomes in the project. */
@@ -31,6 +32,7 @@ export type LoadReleaseAssessment = (
 
 export interface ReleaseAssessmentServiceDependencies {
   loadJiraReleaseWork: LoadJiraReleaseWork;
+  loadLinkedDeployments: LoadLinkedDeployments;
   loadLinkedPullRequests: LoadLinkedPullRequests;
   now?: () => Date;
   onHistoryError?: (error: unknown) => void;
@@ -115,34 +117,39 @@ export function createReleaseAssessmentService(
       userToken: input.userToken,
       versionId: input.versionId,
     });
-    const [blockerResult, pullRequestResult, historicalOutcomes] = await Promise.all([
-      dependencies
-        .resolveJiraIncomingBlockers({
-          apiBaseUrl: input.apiBaseUrl,
-          releaseWork,
-          userToken: input.userToken,
-        })
-        .then(
+    const graphInput = {
+      cloudId: input.cloudId,
+      releaseWork,
+      userToken: input.userToken,
+    };
+    const [blockerResult, pullRequestResult, deploymentResult, historicalOutcomes] =
+      await Promise.all([
+        dependencies
+          .resolveJiraIncomingBlockers({
+            apiBaseUrl: input.apiBaseUrl,
+            releaseWork,
+            userToken: input.userToken,
+          })
+          .then(
+            (value) => ({ status: "fulfilled" as const, value }),
+            () => ({ status: "rejected" as const }),
+          ),
+        dependencies.loadLinkedPullRequests(graphInput).then(
           (value) => ({ status: "fulfilled" as const, value }),
           () => ({ status: "rejected" as const }),
         ),
-      dependencies
-        .loadLinkedPullRequests({
-          cloudId: input.cloudId,
-          releaseWork,
-          userToken: input.userToken,
-        })
-        .then(
+        dependencies.loadLinkedDeployments(graphInput).then(
           (value) => ({ status: "fulfilled" as const, value }),
           () => ({ status: "rejected" as const }),
         ),
-      loadHistory(input, releaseWork.release.projectId, releaseWork.release.id),
-    ]);
+        loadHistory(input, releaseWork.release.projectId, releaseWork.release.id),
+      ]);
 
     return evaluateReleaseAssessment({
       checkedAt: now().toISOString(),
       historicalOutcomes,
       incomingBlockers: blockerResult.status === "fulfilled" ? blockerResult.value : null,
+      linkedDeployments: deploymentResult.status === "fulfilled" ? deploymentResult.value : null,
       linkedPullRequests: pullRequestResult.status === "fulfilled" ? pullRequestResult.value : null,
       release: releaseWork.release,
       releaseIssues: releaseWork.issues,

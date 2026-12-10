@@ -26,6 +26,7 @@ requested scopes:
 | `read:jira-work`                                            | Read versions, release issues, labels, status categories, and issue links as you        |
 | `read:app-user-token`                                       | Let the Conforge API act as the signed-in user, so Jira applies that user's permissions |
 | `read:graph:issue:jira`, `read:graph:pull-request:external` | Find pull requests linked to release issues with Teamwork Graph                         |
+| `read:graph:deployment:external`                            | Find deployments linked to release issues with Teamwork Graph                           |
 | `read:graph:user:atlassian`                                 | Show requested reviewers' names on pull request findings                                |
 
 Conforge reads Jira and Teamwork Graph as the person viewing the page. It never changes Jira data
@@ -125,12 +126,13 @@ The outgoing `PLAT` dashboard link does not appear as a blocker.
 
 ## Supported rules
 
-| Rule                  | Set up in Jira                                                                                                                                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Required verification | Add the `conforge-required` label to an issue in the version. Any such issue outside the Done status category blocks the release. With none, the release needs review.                                                      |
-| Incoming blocker      | Link another issue with the standard **Blocks** link type so that it _blocks_ a release issue. Other link types are not evaluated in the MVP.                                                                               |
-| Release area          | Add `conforge-area-<slug>` labels, for example `conforge-area-card-issuance`. Outcomes save the area labels from release issues without issue-level security, and later versions with the same exact label show the lesson. |
-| Linked pull requests  | Link PRs through a connected development tool. Open, draft, or unknown PRs need review.                                                                                                                                     |
+| Rule                  | Set up in Jira                                                                                                                                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Required verification | Add the `conforge-required` label to an issue in the version. Any such issue outside the Done status category blocks the release. With none, the release needs review.                                                        |
+| Incoming blocker      | Link another issue with the standard **Blocks** link type so that it _blocks_ a release issue. Other link types are not evaluated in the MVP.                                                                                 |
+| Release area          | Add `conforge-area-<slug>` labels, for example `conforge-area-card-issuance`. Outcomes save the area labels from release issues without issue-level security, and later versions with the same exact label show the lesson.   |
+| Linked pull requests  | Link PRs through a connected development tool. Open, draft, or unknown PRs need review.                                                                                                                                       |
+| Linked deployments    | Connect a CI/CD tool, such as GitHub Actions, Bitbucket Pipelines, or Jenkins, that sends deployments to Jira. If the latest deployment to a non-development environment failed or was rolled back, the release needs review. |
 
 Readiness uses Jira status categories, so custom workflow status names work.
 
@@ -153,8 +155,10 @@ once on the test site, both as an administrator and as a user with only Browse P
       no decision or outcome form, and a direct `POST .../decisions` returns `403`.
 - [ ] A blocker in a project the limited user cannot browse is reported only as incomplete
       coverage, without its key.
-- [ ] Teamwork Graph returns the linked pull request (`read:graph:*` scopes granted, repository
-      indexed).
+- [ ] Teamwork Graph returns the linked pull request and any linked deployments (`read:graph:*`
+      scopes granted, repository and pipeline indexed). A missing Graph scope returns an empty
+      result rather than an error, so "No linked … found" on a release that has links means a
+      scope was not granted.
 - [ ] Rovo: **Ask Conforge** opens the Conforge Release Advisor, and the agent's answer matches
       the dashboard's readiness, blocker, and evidence links. If the action fails, check the API
       logs for the incoming `/rovo/release-assessment` request. The request body shape, the

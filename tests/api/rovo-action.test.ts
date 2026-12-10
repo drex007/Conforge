@@ -59,6 +59,12 @@ const assessment = {
       status: "UNAVAILABLE" as const,
       summary: "Linked pull request evidence is unavailable",
     },
+    {
+      checkedItemCount: 0,
+      source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+      status: "COMPLETE" as const,
+      summary: "No linked deployments found",
+    },
   ],
   findings: [
     {

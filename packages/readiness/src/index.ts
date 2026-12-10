@@ -31,8 +31,36 @@ export interface LinkedPullRequestEvidence {
   url: string | null;
 }
 
+export type LinkedDeploymentState =
+  "CANCELLED" | "FAILED" | "IN_PROGRESS" | "PENDING" | "ROLLED_BACK" | "SUCCESSFUL" | "UNKNOWN";
+
+export interface LinkedDeploymentEvidence {
+  /** Identifies one pipeline and environment; the latest deployment per key is evaluated. */
+  environmentKey: string;
+  environmentName: string;
+  environmentType: "DEVELOPMENT" | "PRODUCTION" | "STAGING" | "TESTING" | "UNMAPPED";
+  id: string;
+  lastUpdatedAt: string | null;
+  name: string;
+  sequenceNumber: number | null;
+  state: LinkedDeploymentState;
+  url: string | null;
+}
+
+export interface EvaluateLinkedDeploymentRulesInput {
+  deployments: LinkedDeploymentEvidence[];
+  incompleteIssueCount: number;
+  queriedIssueCount: number;
+  releaseIssueCount: number;
+}
+
 export interface ReadinessFinding {
-  category: "RELEASE_WORK" | "INCOMING_BLOCKER" | "REQUIRED_VERIFICATION" | "LINKED_PULL_REQUEST";
+  category:
+    | "RELEASE_WORK"
+    | "INCOMING_BLOCKER"
+    | "REQUIRED_VERIFICATION"
+    | "LINKED_PULL_REQUEST"
+    | "LINKED_DEPLOYMENT";
   contact?: {
     accountId?: string;
     displayName: string;
@@ -55,7 +83,8 @@ export interface SourceCoverage {
     | "JIRA_RELEASE_WORK"
     | "JIRA_INCOMING_BLOCKERS"
     | "JIRA_REQUIRED_VERIFICATION"
-    | "TEAMWORK_GRAPH_PULL_REQUESTS";
+    | "TEAMWORK_GRAPH_PULL_REQUESTS"
+    | "TEAMWORK_GRAPH_DEPLOYMENTS";
   status: CoverageStatus;
   summary: string;
 }
@@ -113,6 +142,8 @@ export type EvaluateReleaseAssessmentInput = {
   /** Prior project outcomes, or null when stored history could not be read. */
   historicalOutcomes?: HistoricalOutcomeEvidence[] | null;
   incomingBlockers: Omit<EvaluateJiraIncomingBlockerRulesInput, "siteUrl"> | null;
+  /** Deployments linked to release issues, or null when the source is unavailable. */
+  linkedDeployments: EvaluateLinkedDeploymentRulesInput | null;
   linkedPullRequests: LinkedPullRequestAssessmentInput | null;
   release: ReleaseVersionEvidence;
   releaseIssues: JiraReleaseIssueEvidence[];
@@ -465,17 +496,129 @@ export function evaluateLinkedPullRequestRules(
   };
 }
 
-function unavailableCoverage(
-  source: "JIRA_INCOMING_BLOCKERS" | "TEAMWORK_GRAPH_PULL_REQUESTS",
-): SourceCoverage {
+const unavailableSummaries = {
+  JIRA_INCOMING_BLOCKERS: "Incoming blocker evidence is unavailable",
+  TEAMWORK_GRAPH_DEPLOYMENTS: "Linked deployment evidence is unavailable",
+  TEAMWORK_GRAPH_PULL_REQUESTS: "Linked pull request evidence is unavailable",
+} as const;
+
+function unavailableCoverage(source: keyof typeof unavailableSummaries): SourceCoverage {
   return {
     checkedItemCount: 0,
     source,
     status: "UNAVAILABLE",
-    summary:
-      source === "JIRA_INCOMING_BLOCKERS"
-        ? "Incoming blocker evidence is unavailable"
-        : "Linked pull request evidence is unavailable",
+    summary: unavailableSummaries[source],
+  };
+}
+
+const FAILED_DEPLOYMENT_STATES = new Set<LinkedDeploymentState>(["FAILED", "ROLLED_BACK"]);
+
+function deploymentTime(deployment: LinkedDeploymentEvidence): number {
+  const time = deployment.lastUpdatedAt ? Date.parse(deployment.lastUpdatedAt) : Number.NaN;
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+/** Orders deployments from newest to oldest within one pipeline and environment. */
+function compareDeploymentsNewestFirst(
+  left: LinkedDeploymentEvidence,
+  right: LinkedDeploymentEvidence,
+): number {
+  return (
+    deploymentTime(right) - deploymentTime(left) ||
+    (right.sequenceNumber ?? -1) - (left.sequenceNumber ?? -1) ||
+    right.id.localeCompare(left.id)
+  );
+}
+
+function deploymentCoverageSummary(
+  count: number,
+  incompleteIssueCount: number,
+  latestProduction: LinkedDeploymentEvidence | undefined,
+): string {
+  const deployments = `${count} linked deployment${count === 1 ? "" : "s"}`;
+
+  if (incompleteIssueCount > 0) {
+    return `${deployments} found; evidence incomplete for ${incompleteIssueCount} release issue${incompleteIssueCount === 1 ? "" : "s"}`;
+  }
+
+  if (count === 0) {
+    return "No linked deployments found";
+  }
+
+  return latestProduction
+    ? `${deployments} checked; latest production deployment ${latestProduction.state.toLowerCase().replace("_", " ")}`
+    : `${deployments} checked; none to production`;
+}
+
+/**
+ * Evaluates the latest deployment for each pipeline and environment. A latest deployment outside
+ * development that failed or was rolled back needs review; deployment history alone never blocks.
+ */
+export function evaluateLinkedDeploymentRules(
+  input: EvaluateLinkedDeploymentRulesInput,
+): JiraReleaseRuleResult {
+  if (
+    new Set(input.deployments.map((deployment) => deployment.id)).size !==
+      input.deployments.length ||
+    !Number.isInteger(input.incompleteIssueCount) ||
+    input.incompleteIssueCount < 0 ||
+    input.incompleteIssueCount > input.releaseIssueCount ||
+    input.queriedIssueCount > input.releaseIssueCount
+  ) {
+    throw new TypeError("Linked deployment evidence counts are inconsistent");
+  }
+
+  const latestByEnvironment = new Map<string, LinkedDeploymentEvidence>();
+
+  for (const deployment of [...input.deployments].sort(compareDeploymentsNewestFirst)) {
+    if (!latestByEnvironment.has(deployment.environmentKey)) {
+      latestByEnvironment.set(deployment.environmentKey, deployment);
+    }
+  }
+
+  const latest = [...latestByEnvironment.values()];
+  const findings: ReadinessFinding[] = latest
+    .filter(
+      (deployment) =>
+        deployment.environmentType !== "DEVELOPMENT" &&
+        FAILED_DEPLOYMENT_STATES.has(deployment.state),
+    )
+    .map((deployment) => {
+      const outcome = deployment.state === "FAILED" ? "failed" : "was rolled back";
+      let evidence: ReadinessFinding["evidence"];
+
+      if (deployment.url && new URL(deployment.url).protocol === "https:") {
+        evidence = { label: deployment.name, url: new URL(deployment.url).toString() };
+      }
+
+      return {
+        category: "LINKED_DEPLOYMENT" as const,
+        ...(evidence ? { evidence } : {}),
+        id: `graph.deployment.failed:${deployment.id}`,
+        nextAction: `Check why the ${deployment.environmentName} deployment ${outcome}, then redeploy or confirm the release does not depend on it.`,
+        ruleId: "graph.deployment.failed",
+        severity: "REVIEW" as const,
+        summary: `The latest ${deployment.environmentName} deployment, ${deployment.name}, ${outcome}.`,
+      };
+    });
+  const latestProduction = latest
+    .filter((deployment) => deployment.environmentType === "PRODUCTION")
+    .sort(compareDeploymentsNewestFirst)[0];
+
+  return {
+    coverage: [
+      {
+        checkedItemCount: input.deployments.length,
+        source: "TEAMWORK_GRAPH_DEPLOYMENTS",
+        status: input.incompleteIssueCount > 0 ? "INCOMPLETE" : "COMPLETE",
+        summary: deploymentCoverageSummary(
+          input.deployments.length,
+          input.incompleteIssueCount,
+          latestProduction,
+        ),
+      },
+    ],
+    findings: findings.sort(compareFindings),
   };
 }
 
@@ -520,6 +663,9 @@ export function evaluateReleaseAssessment(
         ),
       })
     : null;
+  const deploymentResult = input.linkedDeployments
+    ? evaluateLinkedDeploymentRules(input.linkedDeployments)
+    : null;
   const coverage = [
     coverageFor(jiraResult, "JIRA_RELEASE_WORK"),
     blockerResult
@@ -529,11 +675,15 @@ export function evaluateReleaseAssessment(
     pullRequestResult
       ? coverageFor(pullRequestResult, "TEAMWORK_GRAPH_PULL_REQUESTS")
       : unavailableCoverage("TEAMWORK_GRAPH_PULL_REQUESTS"),
+    deploymentResult
+      ? coverageFor(deploymentResult, "TEAMWORK_GRAPH_DEPLOYMENTS")
+      : unavailableCoverage("TEAMWORK_GRAPH_DEPLOYMENTS"),
   ];
   const findings = [
     ...jiraResult.findings,
     ...(blockerResult?.findings ?? []),
     ...(pullRequestResult?.findings ?? []),
+    ...(deploymentResult?.findings ?? []),
   ].sort(compareFindings);
 
   const areaTags = [

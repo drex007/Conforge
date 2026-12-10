@@ -40,6 +40,12 @@ const completeCoverage = [
     status: "COMPLETE",
     summary: "One linked pull request checked",
   },
+  {
+    checkedItemCount: 0,
+    source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+    status: "COMPLETE" as const,
+    summary: "No linked deployments found",
+  },
 ] as const;
 
 describe("release assessment contract", () => {
@@ -68,6 +74,12 @@ describe("release assessment contract", () => {
           source: "TEAMWORK_GRAPH_PULL_REQUESTS",
           status: "INCOMPLETE",
           summary: "The pull request query was truncated",
+        },
+        {
+          checkedItemCount: 0,
+          source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+          status: "COMPLETE" as const,
+          summary: "No linked deployments found",
         },
       ],
       findings: [],

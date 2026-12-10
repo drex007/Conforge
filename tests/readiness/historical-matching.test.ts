@@ -96,6 +96,12 @@ describe("historical outcomes in an assessment", () => {
   ];
   const fullCoverage = {
     incomingBlockers: { blockers: [], uniqueTargetCount: 0, unverifiedTargetCount: 0 },
+    linkedDeployments: {
+      deployments: [],
+      incompleteIssueCount: 0,
+      queriedIssueCount: 1,
+      releaseIssueCount: 1,
+    },
     linkedPullRequests: {
       incompleteIssueCount: 0,
       pullRequests: [],

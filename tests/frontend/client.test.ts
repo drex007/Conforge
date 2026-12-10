@@ -60,6 +60,12 @@ const assessment = {
       status: "COMPLETE",
       summary: "No linked pull requests found",
     },
+    {
+      checkedItemCount: 0,
+      source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+      status: "COMPLETE" as const,
+      summary: "No linked deployments found",
+    },
   ],
   findings: [],
   areaTags: [],

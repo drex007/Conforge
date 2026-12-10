@@ -32,6 +32,13 @@ const releaseWork: JiraReleaseWorkSnapshot = {
   },
 };
 
+const emptyDeployments = {
+  deployments: [],
+  incompleteIssueCount: 0,
+  queriedIssueCount: 1,
+  releaseIssueCount: 1,
+};
+
 const emptyBlockers: JiraIncomingBlockerSnapshot = {
   blockers: [],
   uniqueTargetCount: 0,
@@ -72,6 +79,7 @@ describe("release assessment service", () => {
     const loadLinkedPullRequests = vi.fn(async () => mergedPullRequest);
     const loadAssessment = createReleaseAssessmentService({
       loadJiraReleaseWork,
+      loadLinkedDeployments: vi.fn(async () => emptyDeployments),
       loadLinkedPullRequests,
       now: () => new Date("2026-11-30T14:30:00.000Z"),
       resolveJiraIncomingBlockers,
@@ -116,6 +124,7 @@ describe("release assessment service", () => {
     const loadLinkedPullRequests = vi.fn(async () => pullRequestPromise);
     const loadAssessment = createReleaseAssessmentService({
       loadJiraReleaseWork: vi.fn(async () => releaseWork),
+      loadLinkedDeployments: vi.fn(async () => emptyDeployments),
       loadLinkedPullRequests,
       resolveJiraIncomingBlockers,
     });
@@ -135,6 +144,7 @@ describe("release assessment service", () => {
   it("marks a rejected secondary source unavailable without exposing its error", async () => {
     const loadAssessment = createReleaseAssessmentService({
       loadJiraReleaseWork: vi.fn(async () => releaseWork),
+      loadLinkedDeployments: vi.fn(async () => emptyDeployments),
       loadLinkedPullRequests: vi.fn(async () => ({
         ...mergedPullRequest,
         pullRequests: [
@@ -171,6 +181,7 @@ describe("release assessment service", () => {
       loadJiraReleaseWork: vi.fn(async () => {
         throw error;
       }),
+      loadLinkedDeployments: vi.fn(async () => emptyDeployments),
       loadLinkedPullRequests,
       resolveJiraIncomingBlockers,
     });
@@ -195,6 +206,7 @@ describe("release assessment history", () => {
     const listOutcomes = vi.fn(listRecentProjectOutcomes);
     const service = createReleaseAssessmentService({
       loadJiraReleaseWork: vi.fn(async () => releaseWorkWithTag),
+      loadLinkedDeployments: vi.fn(async () => emptyDeployments),
       loadLinkedPullRequests: vi.fn(async () => mergedPullRequest),
       now: () => new Date("2026-12-01T10:00:00.000Z"),
       onHistoryError,

@@ -92,6 +92,7 @@ resources:
 permissions:
   scopes:
     - read:app-user-token
+    - read:graph:deployment:external
     - read:graph:issue:jira
     - read:graph:pull-request:external
     - read:graph:user:atlassian

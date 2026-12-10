@@ -37,3 +37,8 @@ export {
 } from "./release-events/service.js";
 export { createPostgresReleaseEventStore, type ReleaseEventStore } from "./release-events/store.js";
 export { releaseEvents } from "./database/schema/index.js";
+export {
+  createTeamworkGraphDeploymentClient,
+  type LinkedDeploymentSnapshot,
+  type LoadLinkedDeployments,
+} from "./teamwork-graph/deployments.js";

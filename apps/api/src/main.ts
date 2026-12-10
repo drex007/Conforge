@@ -17,6 +17,7 @@ import { createRovoAssessmentAction } from "./rovo/release-assessment-action.js"
 import { createReleaseTimelineService } from "./release-events/service.js";
 import { createPostgresReleaseEventStore } from "./release-events/store.js";
 import { buildServer } from "./server.js";
+import { createTeamworkGraphDeploymentClient } from "./teamwork-graph/deployments.js";
 import { createTeamworkGraphPullRequestClient } from "./teamwork-graph/pull-requests.js";
 
 const environment = parseEnvironment();
@@ -26,6 +27,7 @@ const loadJiraReleaseWork = createJiraReleaseWorkClient();
 const releaseEventStore = createPostgresReleaseEventStore(database);
 const loadReleaseAssessment = createReleaseAssessmentService({
   loadJiraReleaseWork,
+  loadLinkedDeployments: createTeamworkGraphDeploymentClient(),
   loadLinkedPullRequests: createTeamworkGraphPullRequestClient(),
   onHistoryError: (error) => {
     server.log.error({ err: error }, "Historical outcome lookup failed");

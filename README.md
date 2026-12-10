@@ -148,7 +148,14 @@ unknown states as review findings. Merged and declined pull requests are not act
 partial errors, invalid pages, timeouts, and scan limits retain verified results while marking
 pull-request coverage incomplete.
 
-The assessment evaluator combines all four coverage sources into one deterministic result, orders
+Linked deployments come from Teamwork Graph's curated `jiraWorkItemLinkedExternalDeployments`
+query, run under the same caller identity and with the same paging, deduplication, scan limits,
+and incomplete-coverage handling as pull requests. Conforge evaluates the latest deployment for
+each pipeline and environment. When the latest deployment outside development failed or was
+rolled back, it raises a review finding linked to the deployment. The coverage summary reports
+the latest production state. Deployment history never blocks a release on its own.
+
+The assessment evaluator combines all five coverage sources into one deterministic result, orders
 findings globally by severity and stable ID, and gives blocking evidence precedence in the final
 readiness status. A requested reviewer is the preferred pull-request contact; when none still needs
 to act, the evaluator falls back to an assignee from a corresponding Jira release issue. A failed
@@ -252,8 +259,9 @@ forge install --product jira --site your-site.atlassian.net
 The checked-in `https://api.example.com` value is only a syntactically valid placeholder;
 it will not serve the app. The `read:jira-work` and `read:app-user-token` scopes provision
 the user-authorized token that the remote API consumes. Teamwork Graph pull-request discovery
-also requires `read:graph:issue:jira` and `read:graph:pull-request:external`, plus
-`read:graph:user:atlassian` for available reviewer names. After adding these scopes, upgrade an
+also requires `read:graph:issue:jira` and `read:graph:pull-request:external`; deployment
+discovery requires `read:graph:deployment:external`. Reviewer names use
+`read:graph:user:atlassian`. After adding these scopes, upgrade an
 existing Forge installation so an administrator can grant them.
 The remote declares that PostgreSQL stores in-scope end-user data; regional remote URLs
 and realm migration support will be required before claiming Forge data-residency pinning.

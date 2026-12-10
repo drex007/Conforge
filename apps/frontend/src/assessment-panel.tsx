@@ -18,11 +18,13 @@ const sourceLabels: Record<SourceCoverage["source"], string> = {
   JIRA_INCOMING_BLOCKERS: "Incoming blockers",
   JIRA_RELEASE_WORK: "Release work",
   JIRA_REQUIRED_VERIFICATION: "Required verification",
+  TEAMWORK_GRAPH_DEPLOYMENTS: "Linked deployments",
   TEAMWORK_GRAPH_PULL_REQUESTS: "Linked pull requests",
 };
 
 const categoryLabels: Record<ReleaseFinding["category"], string> = {
   INCOMING_BLOCKER: "Incoming blocker",
+  LINKED_DEPLOYMENT: "Linked deployment",
   LINKED_PULL_REQUEST: "Linked pull request",
   RELEASE_WORK: "Release work",
   REQUIRED_VERIFICATION: "Required verification",

@@ -30,6 +30,12 @@ const assessment = {
       status: "INCOMPLETE",
       summary: "Pull request evidence is incomplete",
     },
+    {
+      checkedItemCount: 0,
+      source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+      status: "COMPLETE" as const,
+      summary: "No linked deployments found",
+    },
   ],
   findings: [],
   areaTags: [],

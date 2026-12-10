@@ -295,7 +295,10 @@ export function App() {
                   <span className="spinner" aria-hidden="true" />
                   <div>
                     <h2>Checking release evidence</h2>
-                    <p>Reviewing Jira work, blockers, required verification, and pull requests.</p>
+                    <p>
+                      Reviewing Jira work, blockers, required verification, pull requests, and
+                      deployments.
+                    </p>
                   </div>
                 </section>
               ) : null}

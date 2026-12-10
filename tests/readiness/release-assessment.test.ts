@@ -26,6 +26,12 @@ function input(
       uniqueTargetCount: 0,
       unverifiedTargetCount: 0,
     },
+    linkedDeployments: {
+      deployments: [],
+      incompleteIssueCount: 0,
+      queriedIssueCount: 1,
+      releaseIssueCount: 1,
+    },
     linkedPullRequests: {
       incompleteIssueCount: 0,
       pullRequests: [
@@ -94,6 +100,12 @@ describe("release assessment evaluation", () => {
         source: "TEAMWORK_GRAPH_PULL_REQUESTS",
         status: "COMPLETE",
         summary: "1 linked pull request checked",
+      },
+      {
+        checkedItemCount: 0,
+        source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+        status: "COMPLETE" as const,
+        summary: "No linked deployments found",
       },
     ]);
   });
@@ -184,6 +196,7 @@ describe("release assessment evaluation", () => {
     const assessment = evaluateReleaseAssessment(
       input({
         incomingBlockers: null,
+        linkedDeployments: null,
         linkedPullRequests: null,
       }),
     );
@@ -203,6 +216,12 @@ describe("release assessment evaluation", () => {
           source: "TEAMWORK_GRAPH_PULL_REQUESTS",
           status: "UNAVAILABLE",
           summary: "Linked pull request evidence is unavailable",
+        },
+        {
+          checkedItemCount: 0,
+          source: "TEAMWORK_GRAPH_DEPLOYMENTS",
+          status: "UNAVAILABLE",
+          summary: "Linked deployment evidence is unavailable",
         },
       ]),
     );

@@ -31,6 +31,12 @@ const assessment = {
       status: "INCOMPLETE",
       summary: "1 linked pull request found; evidence incomplete for 1 release issue",
     },
+    {
+      checkedItemCount: 0,
+      source: "TEAMWORK_GRAPH_DEPLOYMENTS" as const,
+      status: "COMPLETE" as const,
+      summary: "No linked deployments found",
+    },
   ],
   findings: [
     {
