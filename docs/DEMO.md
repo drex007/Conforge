@@ -67,6 +67,13 @@ the script printed.
    creation_, labelled `conforge-required`. Refresh Conforge on 2.5: the open required check now
    makes the release **Blocked**.
 
+## Optional: MCP (for the MCP bonus)
+
+From an external MCP client connected to Conforge (see INSTALL.md), call
+`get-release-assessment` with `projectKey: PAY` and `versionId: Card Issuance 2.5`. Then call
+`get-release-history` for Card Issuance 2.4. The answers match the dashboard: the same readiness,
+the same evidence links, and the recorded Hold, Ship, and outcome.
+
 ## Optional: permissions
 
 As the Browse-only user, open the same release. The assessment and history are visible, and the

@@ -7,12 +7,16 @@ const FORGE_JWKS_URL = "https://forge.cdn.prod.atlassian-dev.net/.well-known/jwk
 export const FORGE_UI_ENDPOINT_KEY = "conforge-api";
 export const FORGE_ROVO_ENDPOINT_KEY = "conforge-rovo-api";
 export const FORGE_ROVO_ACTION_KEY = "get-release-assessment";
+export const FORGE_ROVO_HISTORY_ENDPOINT_KEY = "conforge-rovo-history-api";
+export const FORGE_ROVO_HISTORY_ACTION_KEY = "get-release-history";
 const FORGE_MODULE_KEYS = new Set([
   FORGE_UI_ENDPOINT_KEY,
   FORGE_ROVO_ENDPOINT_KEY,
-  // The Rovo docs do not say whether an endpoint-backed action is signed with the endpoint key
-  // or the action key, so both are accepted.
+  FORGE_ROVO_HISTORY_ENDPOINT_KEY,
+  // The Rovo docs do not say whether an endpoint-backed action (also used as an MCP tool) is
+  // signed with the endpoint key or the action key, so both are accepted.
   FORGE_ROVO_ACTION_KEY,
+  FORGE_ROVO_HISTORY_ACTION_KEY,
 ]);
 
 const nonEmptyString = z.string().trim().min(1);

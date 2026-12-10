@@ -124,6 +124,23 @@ Open the `PAY` project, then choose **Conforge** in the project sidebar. Select 
 
 The outgoing `PLAT` dashboard link does not appear as a blocker.
 
+## Use Conforge from an MCP client (optional)
+
+Conforge exposes two read-only MCP tools: `get-release-assessment` and `get-release-history`.
+
+- **In Rovo Studio:** create or edit an agent, open **Connected apps**, and add the Conforge
+  tools.
+- **From an external MCP client, such as an IDE assistant:** a site or org admin enables
+  external MCP access for Conforge under Atlassian Administration → Apps → Sites → your site →
+  Connected apps. Then add `https://mcp.atlassian.com/forge/<app UUID>` as a remote MCP server in
+  the client. The UUID is the last part of `app.id` in `manifest.yml`. The client runs an OAuth
+  consent flow where you pick the site and approve the tools.
+
+Each tool takes `projectKey` and `versionId`, which can be a version ID or the exact release
+name. Tools run with the invoking user's Jira permissions. Atlassian notes that a user may need
+an existing consent entry for Conforge under **Connected apps** before third-party clients can
+act as that user.
+
 ## Supported rules
 
 | Rule                  | Set up in Jira                                                                                                                                                                                                                |
@@ -164,6 +181,9 @@ once on the test site, both as an administrator and as a user with only Browse P
       logs for the incoming `/rovo/release-assessment` request. The request body shape, the
       invocation token's module key, and whether the user token header is present are not fully
       documented for endpoint-backed Rovo actions.
+- [ ] MCP: in Rovo Studio, the Conforge tools are listed under Connected apps. From an external
+      MCP client, `get-release-assessment` returns the same readiness as the dashboard, and
+      `get-release-history` lists the recorded decisions.
 - [ ] Deep links: selecting a release changes the page URL to `…/versions/<id>`, and reloading
       that URL opens the same release. Links in **What happened last time** use the
       `/jira/software/projects/…` path. For business projects, confirm that Jira redirects

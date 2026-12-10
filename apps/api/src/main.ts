@@ -14,6 +14,7 @@ import { createJiraSiteUrlResolver } from "./jira/site.js";
 import { createJiraUserNameResolver } from "./jira/users.js";
 import { createJiraVersionClient } from "./jira/versions.js";
 import { createRovoAssessmentAction } from "./rovo/release-assessment-action.js";
+import { createRovoHistoryAction } from "./rovo/release-history-action.js";
 import { createReleaseTimelineService } from "./release-events/service.js";
 import { createPostgresReleaseEventStore } from "./release-events/store.js";
 import { buildServer } from "./server.js";
@@ -37,6 +38,18 @@ const loadReleaseAssessment = createReleaseAssessmentService({
 });
 const checkProjectPermissions = createJiraPermissionClient();
 const listProjectVersions = createJiraVersionClient();
+const releaseTimeline = createReleaseTimelineService({
+  loadJiraReleaseVersion: createJiraReleaseVersionClient(),
+  loadJiraReleaseWork,
+  loadReleaseAssessment,
+  resolveUserNames: createJiraUserNameResolver(),
+  store: releaseEventStore,
+});
+const rovoDependencies = {
+  checkProjectPermissions,
+  listProjectVersions,
+  resolveSiteUrl: createJiraSiteUrlResolver(),
+};
 const server = buildServer({
   checkProjectPermissions,
   forgeAuthentication: {
@@ -52,19 +65,11 @@ const server = buildServer({
   readinessProbe: async () => {
     await checkDatabaseConnection(pool);
   },
-  releaseTimeline: createReleaseTimelineService({
-    loadJiraReleaseVersion: createJiraReleaseVersionClient(),
-    loadJiraReleaseWork,
-    loadReleaseAssessment,
-    resolveUserNames: createJiraUserNameResolver(),
-    store: releaseEventStore,
-  }),
-  rovoAssessmentAction: createRovoAssessmentAction({
-    checkProjectPermissions,
-    listProjectVersions,
-    loadReleaseAssessment,
-    resolveSiteUrl: createJiraSiteUrlResolver(),
-  }),
+  releaseTimeline,
+  rovoActions: {
+    assessment: createRovoAssessmentAction({ ...rovoDependencies, loadReleaseAssessment }),
+    history: createRovoHistoryAction({ ...rovoDependencies, releaseTimeline }),
+  },
 });
 
 server.addHook("onClose", async () => {

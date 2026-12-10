@@ -7,7 +7,7 @@ import type { Environment } from "./config/environment.js";
 import { registerErrorHandling } from "./errors/handler.js";
 import { createLoggerOptions } from "./logging/options.js";
 import type { ReleaseTimelineService } from "./release-events/service.js";
-import type { RunRovoAssessmentAction } from "./rovo/release-assessment-action.js";
+import type { RovoActions } from "./routes/rovo.js";
 import { registerHealthRoutes, type ReadinessProbe } from "./routes/health.js";
 import type { CheckProjectPermissions } from "./jira/permissions.js";
 import type { ListProjectVersions } from "./jira/versions.js";
@@ -24,7 +24,7 @@ export interface BuildServerOptions {
   logLevel?: Environment["LOG_LEVEL"];
   readinessProbe: ReadinessProbe;
   releaseTimeline: ReleaseTimelineService;
-  rovoAssessmentAction: RunRovoAssessmentAction;
+  rovoActions: RovoActions;
 }
 
 export function buildServer(options: BuildServerOptions) {
@@ -43,7 +43,7 @@ export function buildServer(options: BuildServerOptions) {
     listProjectVersions: options.listProjectVersions,
     loadReleaseAssessment: options.loadReleaseAssessment,
     releaseTimeline: options.releaseTimeline,
-    rovoAssessmentAction: options.rovoAssessmentAction,
+    rovoActions: options.rovoActions,
   });
 
   return server;

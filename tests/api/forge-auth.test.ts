@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.js";
 import { buildServer } from "../../apps/api/src/server.js";
-import { unusedReleaseTimeline, unusedRovoAssessmentAction } from "../support/stubs.js";
+import { unusedReleaseTimeline, unusedRovoActions } from "../support/stubs.js";
 
 const forgeContext: ForgeInvocationContext = {
   accountId: "account-1",
@@ -39,7 +39,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
-      rovoAssessmentAction: unusedRovoAssessmentAction,
+      rovoActions: unusedRovoActions,
     });
     servers.push(server);
 
@@ -68,7 +68,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
-      rovoAssessmentAction: unusedRovoAssessmentAction,
+      rovoActions: unusedRovoActions,
     });
     servers.push(server);
 
@@ -99,7 +99,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
-      rovoAssessmentAction: unusedRovoAssessmentAction,
+      rovoActions: unusedRovoActions,
     });
     servers.push(server);
 
@@ -142,7 +142,7 @@ describe("Forge authenticated routes", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
-      rovoAssessmentAction: unusedRovoAssessmentAction,
+      rovoActions: unusedRovoActions,
     });
     servers.push(server);
 

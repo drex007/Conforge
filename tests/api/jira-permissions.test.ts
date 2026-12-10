@@ -4,7 +4,7 @@ import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.j
 import { createJiraPermissionClient } from "../../apps/api/src/jira/permissions.js";
 import type { CheckProjectPermissions } from "../../apps/api/src/jira/permissions.js";
 import { buildServer } from "../../apps/api/src/server.js";
-import { unusedReleaseTimeline, unusedRovoAssessmentAction } from "../support/stubs.js";
+import { unusedReleaseTimeline, unusedRovoActions } from "../support/stubs.js";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -127,7 +127,7 @@ function createServer(checkProjectPermissions: CheckProjectPermissions) {
     logger: false,
     readinessProbe: async () => undefined,
     releaseTimeline: unusedReleaseTimeline,
-    rovoAssessmentAction: unusedRovoAssessmentAction,
+    rovoActions: unusedRovoActions,
   });
   servers.push(server);
 

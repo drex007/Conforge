@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import type { RunRovoAssessmentAction } from "../rovo/release-assessment-action.js";
+import type { RunRovoHistoryAction } from "../rovo/release-history-action.js";
 import { requireUserContext } from "./guards.js";
 
 const inputValue = z
@@ -55,20 +56,28 @@ export function readRovoActionInput(body: unknown): { projectKey?: string; versi
   };
 }
 
-export function registerRovoRoutes(
-  server: FastifyInstance,
-  runAssessmentAction: RunRovoAssessmentAction,
-): void {
-  server.post("/rovo/release-assessment", async (request) => {
-    const context = requireUserContext(request);
-    return runAssessmentAction(context, readRovoActionInput(request.body));
-  });
+export interface RovoActions {
+  assessment: RunRovoAssessmentAction;
+  history: RunRovoHistoryAction;
+}
 
-  server.get<{ Querystring: Record<string, unknown> }>(
-    "/rovo/release-assessment",
-    async (request) => {
+/** Routes for the Rovo actions, which the `rovo:mcp` module also exposes as MCP tools. */
+export function registerRovoRoutes(server: FastifyInstance, actions: RovoActions): void {
+  const routes = [
+    ["/rovo/release-assessment", actions.assessment],
+    ["/rovo/release-history", actions.history],
+  ] as const;
+
+  for (const [path, action] of routes) {
+    server.post(path, async (request) => {
       const context = requireUserContext(request);
-      return runAssessmentAction(context, readRovoActionInput(request.query));
-    },
-  );
+      return action(context, readRovoActionInput(request.body));
+    });
+
+    // The request method for endpoint-backed actions is undocumented; accept query inputs too.
+    server.get<{ Querystring: Record<string, unknown> }>(path, async (request) => {
+      const context = requireUserContext(request);
+      return action(context, readRovoActionInput(request.query));
+    });
+  }
 }

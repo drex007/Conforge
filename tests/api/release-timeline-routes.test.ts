@@ -6,7 +6,7 @@ import type { ForgeInvocationContext } from "../../apps/api/src/auth/forge-fit.j
 import type { CheckProjectPermissions } from "../../apps/api/src/jira/permissions.js";
 import type { ReleaseTimelineService } from "../../apps/api/src/release-events/service.js";
 import { buildServer } from "../../apps/api/src/server.js";
-import { unusedRovoAssessmentAction } from "../support/stubs.js";
+import { unusedRovoActions } from "../support/stubs.js";
 import { AppError } from "../../apps/api/src/errors/app-error.js";
 import { apiErrorResponseSchema } from "../../packages/contracts/src/index.js";
 
@@ -58,7 +58,7 @@ function createServer(
     logger: false,
     readinessProbe: async () => undefined,
     releaseTimeline: service,
-    rovoAssessmentAction: unusedRovoAssessmentAction,
+    rovoActions: unusedRovoActions,
   });
   servers.push(server);
 

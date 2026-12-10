@@ -222,6 +222,22 @@ one to review. Permission and source failures return `ok: false` with a safe mes
 instruction not to fill gaps from memory. Decisions and outcomes can only be written from the
 dashboard.
 
+A second read-only action, `get-release-history` (`POST /rovo/release-history` through the
+`conforge-rovo-history-api` endpoint), returns a release's recorded decisions and outcome in
+order, with author names but no account IDs. The agent uses it for "what did we decide?"
+questions.
+
+## MCP server
+
+The `rovo:mcp` module `conforge-mcp` exposes both actions as MCP tools: `get-release-assessment`
+and `get-release-history`. Rovo Studio agents can add them as tools. External MCP clients, such
+as IDE assistants, can connect at `https://mcp.atlassian.com/forge/<app UUID>` once a site admin
+enables external access for the installation. Every call runs under the invoking user's identity
+and Jira permissions, and both tools are read-only. `app.rovo` declares the metadata Forge
+requires for MCP apps from January 5, 2027: tag `conforge`, a description, and keywords.
+`tests/manifest.test.ts` checks the documented limits and that every tool points to a read-only
+action whose endpoint the API accepts and serves.
+
 The dashboard's **Ask Conforge** card opens the agent with `rovo.open` and a prompt that names
 the selected project and version. When Rovo is not enabled for the site or cannot be opened from
 the page, the card shows a prompt to paste into standalone Rovo Chat.

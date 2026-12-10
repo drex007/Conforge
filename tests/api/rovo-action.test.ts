@@ -11,6 +11,7 @@ import {
   type RunRovoAssessmentAction,
 } from "../../apps/api/src/rovo/release-assessment-action.js";
 import type { UserForgeContext } from "../../apps/api/src/routes/guards.js";
+import type { RunRovoHistoryAction } from "../../apps/api/src/rovo/release-history-action.js";
 import { readRovoActionInput } from "../../apps/api/src/routes/rovo.js";
 import { buildServer } from "../../apps/api/src/server.js";
 import { unusedReleaseTimeline } from "../support/stubs.js";
@@ -282,7 +283,10 @@ describe("Rovo action route", () => {
     await Promise.all(servers.splice(0).map(async (server) => server.close()));
   });
 
-  function createServer(rovoAssessmentAction: RunRovoAssessmentAction) {
+  function createServer(
+    rovoAssessmentAction: RunRovoAssessmentAction,
+    rovoHistoryAction: RunRovoHistoryAction = vi.fn(),
+  ) {
     const server = buildServer({
       checkProjectPermissions: vi.fn(),
       forgeAuthentication: {
@@ -294,7 +298,7 @@ describe("Rovo action route", () => {
       logger: false,
       readinessProbe: async () => undefined,
       releaseTimeline: unusedReleaseTimeline,
-      rovoAssessmentAction,
+      rovoActions: { assessment: rovoAssessmentAction, history: rovoHistoryAction },
     });
     servers.push(server);
     return server;
@@ -323,6 +327,28 @@ describe("Rovo action route", () => {
       }),
       { projectKey: "PAY", versionId: "10001" },
     );
+  });
+
+  it("routes the history tool to the history action", async () => {
+    const history = vi.fn<RunRovoHistoryAction>(async () => ({
+      error: { code: "PROJECT_REQUIRED", message: "Ask" },
+      instructions: "Ask",
+      ok: false,
+    }));
+    const server = createServer(vi.fn(), history);
+
+    const response = await server.inject({
+      headers: { authorization: "Bearer fit", "x-forge-oauth-user": "user-token" },
+      method: "POST",
+      payload: { projectKey: "PAY", versionId: "Card Issuance 2.4" },
+      url: "/rovo/release-history",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(history).toHaveBeenCalledWith(expect.objectContaining({ userToken: "user-token" }), {
+      projectKey: "PAY",
+      versionId: "Card Issuance 2.4",
+    });
   });
 
   it("requires the caller's user token", async () => {
