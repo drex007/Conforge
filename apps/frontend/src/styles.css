@@ -664,3 +664,195 @@ h2 {
     animation-duration: 1.8s;
   }
 }
+
+/* Release history, decisions, and outcomes */
+.history-card,
+.timeline-card {
+  margin-top: 20px;
+}
+
+.history-list,
+.timeline-list {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-item,
+.timeline-item {
+  padding: 16px;
+  border: 1px solid var(--ds-border, #dfe1e6);
+  border-radius: 8px;
+  background: var(--ds-surface-raised, #ffffff);
+}
+
+.history-item h3 {
+  margin: 8px 0;
+  font-size: 1rem;
+}
+
+.timeline-item__text {
+  margin: 8px 0;
+  white-space: pre-wrap;
+}
+
+.timeline-item__ack {
+  margin: 4px 0;
+  color: var(--ds-text-warning, #a54800);
+  font-weight: 600;
+}
+
+.timeline-item__meta {
+  margin: 8px 0 0;
+  color: var(--ds-text-subtle, #44546f);
+  font-size: 0.85rem;
+}
+
+.decision-badge,
+.outcome-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.decision-badge--ship,
+.outcome-badge--succeeded {
+  background: var(--ds-background-success, #dcfff1);
+  color: var(--ds-text-success, #216e4e);
+}
+
+.decision-badge--hold,
+.outcome-badge--issues-observed {
+  background: var(--ds-background-warning, #fff7d6);
+  color: var(--ds-text-warning, #a54800);
+}
+
+.outcome-badge--rolled-back {
+  background: var(--ds-background-danger, #ffeceb);
+  color: var(--ds-text-danger, #ae2e24);
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ds-background-neutral, #f1f2f4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.record-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ds-border, #dfe1e6);
+}
+
+.record-form h3 {
+  margin: 0;
+}
+
+.record-form textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--ds-border-input, #8590a2);
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.choice-group {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.choice,
+.acknowledgement {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.acknowledgement {
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--ds-background-warning, #fff7d6);
+}
+
+.confirm-panel {
+  padding: 16px;
+  border: 2px solid var(--ds-border-focused, #388bff);
+  border-radius: 8px;
+}
+
+.confirm-panel h4 {
+  margin: 0 0 8px;
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.button--link {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.tag-preview {
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--ds-background-neutral, #f1f2f4);
+}
+
+.tag-preview p {
+  margin: 6px 0 0;
+}
+
+.form-message {
+  margin: 0;
+}
+
+.form-message--error {
+  color: var(--ds-text-danger, #ae2e24);
+  font-weight: 600;
+}
+
+.form-message--success {
+  color: var(--ds-text-success, #216e4e);
+  font-weight: 600;
+}
+
+.findings-empty--muted {
+  margin-top: 16px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
+}

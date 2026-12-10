@@ -180,6 +180,21 @@ time, all four source-coverage states, ordered findings, suggested contacts, nex
 safe evidence links. Assessment failures can be retried independently of the version list. A
 failed manual refresh keeps the prior assessment visible but marks it as potentially outdated.
 
+Below the assessment, **What happened last time** lists up to three prior outcomes that share an
+exact area tag, with separate empty states for no area tags, no matches, and unavailable history.
+A match opens the original review inside Conforge. **Decision history** lists the human Ship or
+Hold decisions and the rollout outcome, labelled separately from the computed assessment. Project
+administrators can review a decision against the current assessment before confirming it.
+Shipping a release that is not Ready requires an explicit acknowledgement. After Jira marks the
+version as released and the latest decision is Ship, administrators can record the outcome. The
+form previews the project-visible area tags that will be saved. Save conflicts keep the form's
+edits and reload the timeline, and retries reuse the same request ID.
+
+The selected release is reflected in the project page URL as `/versions/<versionId>` through
+`view.createHistory()`. Opening such a link selects that version if it is a visible,
+non-archived version of the project. The server validates the project and version again on every
+request.
+
 Install and authenticate the Forge CLI, then register this source tree once:
 
 ```bash

@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AssessmentPanel } from "./assessment-panel.js";
 import type { ReleaseAssessment } from "./assessments.js";
 import { loadForgeShell, loadReleaseAssessment, type ForgeShellData } from "./forge/client.js";
+import { HistoryPanel } from "./history-panel.js";
 import { selectDefaultVersion, selectableVersions, type ReleaseVersion } from "./releases.js";
+import { createReleaseRouter, type ReleaseRouter } from "./routing.js";
+import { TimelinePanel } from "./timeline-panel.js";
 
 type ShellState =
   | { status: "loading" }
@@ -48,14 +51,22 @@ export function App() {
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [assessmentAttempt, setAssessmentAttempt] = useState(0);
+  const router = useRef<ReleaseRouter | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    loadForgeShell()
-      .then((data) => {
+    Promise.all([loadForgeShell(), router.current ?? createReleaseRouter()])
+      .then(([data, releaseRouter]) => {
         if (active) {
-          const defaultVersionId = selectDefaultVersion(data.versions)?.id ?? null;
+          router.current = releaseRouter;
+          // A deep-linked version is honoured only if it is a selectable version of this project;
+          // the server validates the project and version again on every request.
+          const linkedVersion = selectableVersions(data.versions).find(
+            (version) => version.id === releaseRouter.initialVersionId,
+          );
+          const defaultVersionId =
+            linkedVersion?.id ?? selectDefaultVersion(data.versions)?.id ?? null;
           setSelectedVersionId(defaultVersionId);
           setAssessmentState(
             defaultVersionId
@@ -76,7 +87,14 @@ export function App() {
     };
   }, [loadAttempt]);
 
-  const versions = state.status === "ready" ? selectableVersions(state.data.versions) : [];
+  const versions = useMemo(
+    () => (state.status === "ready" ? selectableVersions(state.data.versions) : []),
+    [state],
+  );
+  const selectableVersionIds = useMemo(
+    () => new Set(versions.map((version) => version.id)),
+    [versions],
+  );
   const selectedVersion = versions.find((version) => version.id === selectedVersionId) ?? null;
   const projectKey = state.status === "ready" ? state.data.context.project.key : null;
 
@@ -142,7 +160,17 @@ export function App() {
     setAssessmentAttempt((attempt) => attempt + 1);
   }
 
+  useEffect(() => {
+    if (selectedVersionId) {
+      router.current?.showVersion(selectedVersionId);
+    }
+  }, [selectedVersionId]);
+
   function selectVersion(versionId: string): void {
+    if (versionId === selectedVersionId) {
+      return;
+    }
+
     setAssessmentState({ status: "loading", versionId });
     setSelectedVersionId(versionId);
   }
@@ -290,12 +318,41 @@ export function App() {
 
               {assessmentState.status === "ready" &&
               assessmentState.assessment.release.id === selectedVersion.id ? (
-                <AssessmentPanel
-                  assessment={assessmentState.assessment}
-                  isRefreshing={assessmentState.isRefreshing}
-                  onRefresh={retryAssessment}
-                  refreshError={assessmentState.refreshError}
-                  stale={assessmentState.stale}
+                <>
+                  <AssessmentPanel
+                    assessment={assessmentState.assessment}
+                    isRefreshing={assessmentState.isRefreshing}
+                    onRefresh={retryAssessment}
+                    refreshError={assessmentState.refreshError}
+                    stale={assessmentState.stale}
+                  />
+                  <HistoryPanel
+                    assessment={assessmentState.assessment}
+                    onOpenVersion={(versionId) => {
+                      selectVersion(versionId);
+                      window.scrollTo({ behavior: "smooth", top: 0 });
+                    }}
+                    selectableVersionIds={selectableVersionIds}
+                  />
+                </>
+              ) : null}
+
+              {projectKey ? (
+                <TimelinePanel
+                  key={selectedVersion.id}
+                  assessment={
+                    assessmentState.status === "ready" &&
+                    assessmentState.assessment.release.id === selectedVersion.id
+                      ? assessmentState.assessment
+                      : null
+                  }
+                  assessmentStale={
+                    assessmentState.status === "ready" &&
+                    (assessmentState.stale || assessmentState.isRefreshing)
+                  }
+                  onAssessmentChanged={retryAssessment}
+                  projectKey={projectKey}
+                  version={selectedVersion}
                 />
               ) : null}
             </>
