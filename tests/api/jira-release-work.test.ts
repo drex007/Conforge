@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { AppError } from "../../apps/api/src/errors/app-error.js";
-import { createJiraReleaseWorkClient } from "../../apps/api/src/jira/release-work.js";
+import {
+  createJiraReleaseVersionClient,
+  createJiraReleaseWorkClient,
+} from "../../apps/api/src/jira/release-work.js";
 import type { JiraFetch } from "../../apps/api/src/jira/versions.js";
 
 const input = {
@@ -191,6 +194,41 @@ describe("Jira release work client", () => {
       statusCode: 404,
     });
     expect(fetchJira).toHaveBeenCalledOnce();
+  });
+
+  it("checks the project by ID when Jira omits the project key from the version", async () => {
+    // Shape returned by GET /rest/api/3/version/{id} on a live Jira Cloud site.
+    const withoutKey: Partial<typeof versionResponse> = { ...versionResponse };
+    delete withoutKey.project;
+    const fetchJira = vi
+      .fn<JiraFetch>()
+      .mockResolvedValueOnce(jsonResponse(withoutKey))
+      .mockResolvedValueOnce(jsonResponse({ id: "10000", key: "PAY" }));
+    const loadVersion = createJiraReleaseVersionClient({ fetch: fetchJira });
+
+    await expect(loadVersion({ ...input, projectKey: "pay" })).resolves.toMatchObject({
+      id: "10001",
+      projectId: "10000",
+      projectKey: "PAY",
+    });
+    expect(String(fetchJira.mock.calls[1]?.[0])).toBe(
+      "https://api.atlassian.com/ex/jira/cloud-1/rest/api/3/project/pay",
+    );
+  });
+
+  it("rejects a keyless version whose project ID differs from the project", async () => {
+    const withoutKey: Partial<typeof versionResponse> = { ...versionResponse };
+    delete withoutKey.project;
+    const fetchJira = vi
+      .fn<JiraFetch>()
+      .mockResolvedValueOnce(jsonResponse(withoutKey))
+      .mockResolvedValueOnce(jsonResponse({ id: "99999", key: "PAY" }));
+    const loadVersion = createJiraReleaseVersionClient({ fetch: fetchJira });
+
+    await expect(loadVersion(input)).rejects.toMatchObject<AppError>({
+      code: "RELEASE_NOT_FOUND",
+      statusCode: 404,
+    });
   });
 
   it.each([

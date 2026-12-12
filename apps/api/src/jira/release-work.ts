@@ -18,7 +18,8 @@ const jiraVersionSchema = z
     archived: z.boolean().default(false),
     id: jiraIdSchema,
     name: z.string().trim().min(1).max(255),
-    project: nonEmptyString,
+    // GET /rest/api/3/version/{id} on Jira Cloud omits the project key and returns only projectId.
+    project: nonEmptyString.optional(),
     projectId: jiraIdSchema,
     releaseDate: z.iso.date().nullable().optional(),
     released: z.boolean().default(false),
@@ -243,6 +244,35 @@ export type LoadJiraReleaseVersion = (
   input: LoadJiraReleaseVersionInput,
 ) => Promise<ProjectVersion>;
 
+const jiraProjectSchema = z.object({ id: jiraIdSchema }).passthrough();
+
+async function fetchProjectId(
+  fetchJira: JiraFetch,
+  input: LoadJiraReleaseVersionInput,
+  requestTimeoutMs: number,
+): Promise<string> {
+  const projectValue = await requestJira(
+    fetchJira,
+    apiUrl(input.apiBaseUrl, `/rest/api/3/project/${encodeURIComponent(input.projectKey)}`),
+    {
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${input.userToken}`,
+      },
+      method: "GET",
+    },
+    requestTimeoutMs,
+    "Jira project not found",
+  );
+  const project = jiraProjectSchema.safeParse(projectValue);
+
+  if (!project.success) {
+    throw new AppError("INVALID_JIRA_RESPONSE", "Jira returned an invalid project", 502);
+  }
+
+  return project.data.id;
+}
+
 async function fetchReleaseVersion(
   fetchJira: JiraFetch,
   input: LoadJiraReleaseVersionInput,
@@ -274,7 +304,11 @@ async function fetchReleaseVersion(
     throw new AppError("INVALID_JIRA_RESPONSE", "Jira returned an invalid release", 502);
   }
 
-  if (version.data.project.toUpperCase() !== input.projectKey.toUpperCase()) {
+  const belongsToProject = version.data.project
+    ? version.data.project.toUpperCase() === input.projectKey.toUpperCase()
+    : version.data.projectId === (await fetchProjectId(fetchJira, input, requestTimeoutMs));
+
+  if (!belongsToProject) {
     throw new AppError("RELEASE_NOT_FOUND", "Jira release not found in this project", 404);
   }
 
@@ -283,7 +317,7 @@ async function fetchReleaseVersion(
     id: version.data.id,
     name: version.data.name,
     projectId: version.data.projectId,
-    projectKey: version.data.project,
+    projectKey: version.data.project ?? input.projectKey.toUpperCase(),
     releaseDate: version.data.releaseDate ?? null,
     released: version.data.released,
   };
