@@ -14,7 +14,7 @@ import {
 interface Manifest {
   app: { rovo: { description: string; keywords: string[]; tag: string } };
   modules: {
-    action: Array<{ actionVerb: string; endpoint: string; key: string }>;
+    action: Array<{ actionVerb: string; description: string; endpoint: string; key: string }>;
     endpoint: Array<{ key: string; route?: { path: string } }>;
     "rovo:agent": Array<{ actions: string[]; key: string; name: string }>;
     "rovo:mcp": Array<{ key: string; name: string; tools: string[] }>;
@@ -33,6 +33,12 @@ describe("Forge manifest", () => {
     expect(rovo.tag.length).toBeLessThanOrEqual(8);
     expect(rovo.description.length).toBeLessThanOrEqual(100);
     expect(rovo.keywords.join("").length).toBeLessThanOrEqual(50);
+  });
+
+  it("keeps action descriptions within the Forge 255-character limit", () => {
+    for (const action of manifest.modules.action) {
+      expect(action.description.length, action.key).toBeLessThanOrEqual(255);
+    }
   });
 
   it("exposes only read-only, declared actions through the agent and MCP server", () => {

@@ -73,11 +73,9 @@ modules:
       endpoint: conforge-rovo-api
       actionVerb: GET
       description: >
-        Returns Conforge's current readiness assessment for one Jira release:
-        readiness status, findings with evidence links and suggested contacts,
-        source coverage, and lessons from related past releases. Read-only. Use
-        it for any question about whether a release can ship, what is blocking
-        it, or what happened on similar releases.
+        Read-only. Returns one Jira release's readiness status, findings with
+        evidence links and contacts, source coverage, and lessons from similar
+        past releases. Use it to decide if a release can ship.
       inputs:
         projectKey:
           title: Jira project key
@@ -95,11 +93,9 @@ modules:
       endpoint: conforge-rovo-history-api
       actionVerb: GET
       description: >
-        Returns the recorded Ship or Hold decisions and the rollout outcome for
-        one Jira release, in order, including the readiness status at each
-        decision and the lesson captured after rollout. Read-only. Use it for
-        questions about what the team decided or what happened after a release
-        shipped.
+        Read-only. Returns the Ship or Hold decisions and rollout outcome
+        recorded for one Jira release, in order. Use it for what the team
+        decided or what happened after a release shipped.
       inputs:
         projectKey:
           title: Jira project key
