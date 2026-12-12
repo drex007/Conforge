@@ -128,7 +128,7 @@ function adf(text) {
   };
 }
 
-function createJiraClient({ apiToken, email, site }) {
+export function createJiraClient({ apiToken, email, site }) {
   const origin = new URL(site).origin;
   const authorization = `Basic ${Buffer.from(`${email}:${apiToken}`).toString("base64")}`;
 
@@ -148,7 +148,9 @@ function createJiraClient({ apiToken, email, site }) {
       throw new Error(`${method} ${path} failed with ${response.status}: ${detail.slice(0, 500)}`);
     }
 
-    return response.status === 204 ? null : response.json();
+    // Some writes, such as POST /rest/api/3/issueLink, answer 201 with an empty body.
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
   };
 }
 

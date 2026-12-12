@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 // @ts-expect-error The seed script is plain JavaScript without type declarations.
-import { demoPlan, hasIncomingBlocker, seedDemo } from "../../scripts/seed-demo.mjs";
+import {
+  createJiraClient,
+  demoPlan,
+  hasIncomingBlocker,
+  seedDemo,
+} from "../../scripts/seed-demo.mjs";
 
 describe("demo seed plan", () => {
   const plan = demoPlan({ today: new Date("2026-12-10T12:00:00Z") });
@@ -55,5 +60,22 @@ describe("demo seed plan", () => {
 
   it("requires credentials for a real run", async () => {
     await expect(seedDemo({}, { log: vi.fn() })).rejects.toThrow("JIRA_SITE is required");
+  });
+
+  it("accepts a write that answers 201 with an empty body", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("", { status: 201 })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const jira = createJiraClient({
+        apiToken: "token",
+        email: "demo@example.com",
+        site: "https://example.atlassian.net",
+      });
+
+      await expect(jira("POST", "/rest/api/3/issueLink", {})).resolves.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
