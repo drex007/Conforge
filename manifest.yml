@@ -1,10 +1,7 @@
 app:
-  # `forge register Conforge` replaces this placeholder with the registered app ID.
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/498b09c6-722b-4b76-9cfb-ca519b050800
   runtime:
     name: nodejs24.x
-  # Required for apps that define rovo:mcp. tag <= 8 chars, description <= 100 chars,
-  # keywords <= 50 chars combined.
   rovo:
     tag: conforge
     description: Jira release readiness, blockers, decisions, and rollout lessons
@@ -24,7 +21,8 @@ modules:
   rovo:agent:
     - key: conforge-release-advisor
       name: Conforge Release Advisor
-      description: Explains Jira release readiness, blockers, and past rollout lessons from Conforge.
+      description: Explains Jira release readiness, blockers, and past rollout lessons
+        from Conforge.
       prompt: |
         You are Conforge Release Advisor. You help engineering leads decide whether a Jira
         release is ready to ship.
@@ -75,10 +73,11 @@ modules:
       endpoint: conforge-rovo-api
       actionVerb: GET
       description: >
-        Returns Conforge's current readiness assessment for one Jira release: readiness status,
-        findings with evidence links and suggested contacts, source coverage, and lessons from
-        related past releases. Read-only. Use it for any question about whether a release can
-        ship, what is blocking it, or what happened on similar releases.
+        Returns Conforge's current readiness assessment for one Jira release:
+        readiness status, findings with evidence links and suggested contacts,
+        source coverage, and lessons from related past releases. Read-only. Use
+        it for any question about whether a release can ship, what is blocking
+        it, or what happened on similar releases.
       inputs:
         projectKey:
           title: Jira project key
@@ -89,16 +88,18 @@ modules:
           title: Jira release
           type: string
           required: true
-          description: The numeric Jira version ID, or the exact release name such as "Card Issuance 2.4".
+          description: The numeric Jira version ID, or the exact release name such as
+            "Card Issuance 2.4".
     - key: get-release-history
       name: Get release decision history
       endpoint: conforge-rovo-history-api
       actionVerb: GET
       description: >
-        Returns the recorded Ship or Hold decisions and the rollout outcome for one Jira release,
-        in order, including the readiness status at each decision and the lesson captured after
-        rollout. Read-only. Use it for questions about what the team decided or what happened
-        after a release shipped.
+        Returns the recorded Ship or Hold decisions and the rollout outcome for
+        one Jira release, in order, including the readiness status at each
+        decision and the lesson captured after rollout. Read-only. Use it for
+        questions about what the team decided or what happened after a release
+        shipped.
       inputs:
         projectKey:
           title: Jira project key
@@ -109,7 +110,8 @@ modules:
           title: Jira release
           type: string
           required: true
-          description: The numeric Jira version ID, or the exact release name such as "Card Issuance 2.4".
+          description: The numeric Jira version ID, or the exact release name such as
+            "Card Issuance 2.4".
   endpoint:
     - key: conforge-api
       remote: conforge-api
