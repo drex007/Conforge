@@ -4,6 +4,7 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 import {
+  FORGE_MODULE_KEYS,
   FORGE_ROVO_ACTION_KEY,
   FORGE_ROVO_ENDPOINT_KEY,
   FORGE_ROVO_HISTORY_ACTION_KEY,
@@ -47,6 +48,18 @@ describe("Forge manifest", () => {
     ];
 
     expect(keys.length).toBe(new Set(keys).size);
+  });
+
+  it("accepts Forge tokens only for modules the manifest declares", () => {
+    const declared = new Set(
+      Object.values(manifest.modules).flatMap((entries) =>
+        (entries as Array<{ key: string }>).map((entry) => entry.key),
+      ),
+    );
+
+    for (const key of FORGE_MODULE_KEYS) {
+      expect(declared.has(key), key).toBe(true);
+    }
   });
 
   it("keeps action descriptions within the Forge 255-character limit", () => {

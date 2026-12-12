@@ -95,6 +95,22 @@ describe("Forge Invocation Token verification", () => {
     });
   });
 
+  it("accepts a Custom UI call signed with the project page module", async () => {
+    const verify = createForgeFitVerifier({
+      appId: APP_ID,
+      environmentId: ENVIRONMENT_ID,
+      verificationKey: localJwks,
+    });
+    const payload = claims();
+    // Shape observed on a live Jira site: invokeRemote names the calling page, not the endpoint.
+    payload.app.module = { key: "conforge-project-page", type: "jira:projectPage" };
+
+    await expect(verify(await signFit(payload))).resolves.toMatchObject({
+      cloudId: CLOUD_ID,
+      moduleKey: "conforge-project-page",
+    });
+  });
+
   it.each(["conforge-rovo-api", "get-release-assessment"])(
     "accepts the Rovo action module key %s and derives the cloud from the installation",
     async (moduleKey) => {

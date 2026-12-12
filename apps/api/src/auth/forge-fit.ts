@@ -3,13 +3,18 @@ import { z } from "zod";
 
 const FORGE_INVOCATION_ISSUER = "forge/invocation-token";
 const FORGE_JWKS_URL = "https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json";
-/** Module keys allowed to call the remote: the UI resolver endpoint and the Rovo action. */
+/** Module keys allowed to call the remote: the UI page and endpoint, the Rovo agent and actions. */
 export const FORGE_UI_ENDPOINT_KEY = "conforge-api";
+/** Custom UI calls through invokeRemote are signed with the calling page module, not the endpoint. */
+export const FORGE_PROJECT_PAGE_KEY = "conforge-project-page";
+export const FORGE_ROVO_AGENT_KEY = "conforge-release-advisor";
+export const FORGE_MCP_KEY = "conforge-mcp";
 export const FORGE_ROVO_ENDPOINT_KEY = "conforge-rovo-api";
 export const FORGE_ROVO_ACTION_KEY = "get-release-assessment";
 export const FORGE_ROVO_HISTORY_ENDPOINT_KEY = "conforge-rovo-history-api";
 export const FORGE_ROVO_HISTORY_ACTION_KEY = "get-release-history";
-const FORGE_MODULE_KEYS = new Set([
+export const FORGE_MODULE_KEYS: ReadonlySet<string> = new Set([
+  FORGE_PROJECT_PAGE_KEY,
   FORGE_UI_ENDPOINT_KEY,
   FORGE_ROVO_ENDPOINT_KEY,
   FORGE_ROVO_HISTORY_ENDPOINT_KEY,
@@ -17,6 +22,9 @@ const FORGE_MODULE_KEYS = new Set([
   // signed with the endpoint key or the action key, so both are accepted.
   FORGE_ROVO_ACTION_KEY,
   FORGE_ROVO_HISTORY_ACTION_KEY,
+  // Not yet observed on a live site: Rovo may sign action calls with the agent or MCP module.
+  FORGE_ROVO_AGENT_KEY,
+  FORGE_MCP_KEY,
 ]);
 
 const nonEmptyString = z.string().trim().min(1);
