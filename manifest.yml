@@ -110,19 +110,19 @@ modules:
             "Card Issuance 2.4".
   endpoint:
     - key: conforge-api
-      remote: conforge-api
+      remote: conforge-backend
       auth:
         appUserToken:
           enabled: true
     - key: conforge-rovo-api
-      remote: conforge-api
+      remote: conforge-backend
       route:
         path: rovo/release-assessment
       auth:
         appUserToken:
           enabled: true
     - key: conforge-rovo-history-api
-      remote: conforge-api
+      remote: conforge-backend
       route:
         path: rovo/release-history
       auth:
@@ -143,7 +143,7 @@ permissions:
     - read:jira-work
 
 remotes:
-  - key: conforge-api
+  - key: conforge-backend
     baseUrl: ${CONFORGE_API_BASE_URL}
     operations:
       - compute

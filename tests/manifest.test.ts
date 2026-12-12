@@ -20,6 +20,8 @@ interface Manifest {
     "rovo:mcp": Array<{ key: string; name: string; tools: string[] }>;
   };
   permissions: { scopes: string[] };
+  remotes: Array<{ key: string }>;
+  resources: Array<{ key: string }>;
 }
 
 const manifest = parse(
@@ -33,6 +35,18 @@ describe("Forge manifest", () => {
     expect(rovo.tag.length).toBeLessThanOrEqual(8);
     expect(rovo.description.length).toBeLessThanOrEqual(100);
     expect(rovo.keywords.join("").length).toBeLessThanOrEqual(50);
+  });
+
+  it("uses each extension key only once across modules, remotes and resources", () => {
+    const keys = [
+      ...Object.values(manifest.modules).flatMap((entries) =>
+        (entries as Array<{ key: string }>).map((entry) => entry.key),
+      ),
+      ...manifest.remotes.map((remote) => remote.key),
+      ...manifest.resources.map((resource) => resource.key),
+    ];
+
+    expect(keys.length).toBe(new Set(keys).size);
   });
 
   it("keeps action descriptions within the Forge 255-character limit", () => {
