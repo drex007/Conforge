@@ -140,6 +140,7 @@ permissions:
     - read:graph:issue:jira
     - read:graph:pull-request:external
     - read:graph:user:atlassian
+    - read:jira-user
     - read:jira-work
 
 remotes:

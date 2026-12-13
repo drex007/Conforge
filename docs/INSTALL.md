@@ -24,6 +24,7 @@ requested scopes:
 | Scope                                                       | Why Conforge needs it                                                                   |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `read:jira-work`                                            | Read versions, release issues, labels, status categories, and issue links as you        |
+| `read:jira-user`                                            | Show the names of people who recorded decisions and outcomes                            |
 | `read:app-user-token`                                       | Let the Conforge API act as the signed-in user, so Jira applies that user's permissions |
 | `read:graph:issue:jira`, `read:graph:pull-request:external` | Find pull requests linked to release issues with Teamwork Graph                         |
 | `read:graph:deployment:external`                            | Find deployments linked to release issues with Teamwork Graph                           |

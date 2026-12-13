@@ -109,6 +109,10 @@ describe("Forge manifest", () => {
     });
   });
 
+  it("requests read:jira-user so the timeline can show decision authors", () => {
+    expect(manifest.permissions.scopes).toContain("read:jira-user");
+  });
+
   it("requests the Teamwork Graph scopes for every queried object type", () => {
     expect(manifest.permissions.scopes).toEqual(
       expect.arrayContaining([
