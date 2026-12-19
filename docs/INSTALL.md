@@ -1,24 +1,24 @@
 # Install and set up Conforge
 
-This guide installs Conforge on a Jira Cloud site and prepares the data for the walkthrough in
-[DEMO.md](DEMO.md). It takes about 20 minutes, most of it creating Jira data.
+This guide installs Conforge on a Jira Cloud site and sets up a Jira project so Conforge can
+assess its releases.
 
 ## What you need
 
 - A Jira Cloud site where you are a site admin. Rovo must be enabled to use the Conforge Release
   Advisor agent. The dashboard works without Rovo.
-- Two Jira projects. The walkthrough uses `PAY` for the release and `PLAT` for a platform team
-  whose issue blocks it. Any keys work.
+- A Jira project with versions (releases). Conforge works in any project you open it from; no
+  project keys are configured.
 - Jira Administer Projects permission on the release project, so you can record decisions and
   outcomes. Viewers with only Browse Projects can read the dashboard but cannot write.
-- A GitHub, GitLab, or Bitbucket repository connected to the Jira site, so a pull request can be
-  linked to a Jira issue and indexed by Teamwork Graph.
+- Optionally, a GitHub, GitLab, or Bitbucket repository connected to the Jira site, so pull
+  requests linked to Jira issues are indexed by Teamwork Graph.
 
 ## 1. Install the app
 
-### From the installation link (judges)
+### From the installation link
 
-Open the installation link supplied with the submission, choose your Jira site, and approve the
+Open the Conforge installation link, choose your Jira site, and approve the
 requested scopes:
 
 | Scope                                                       | Why Conforge needs it                                                                   |
@@ -59,71 +59,35 @@ The Forge app talks to a remote API (`apps/api`) backed by PostgreSQL.
 
    `GET https://<api-host>/ready` should return `200`.
 
-4. Deploy and install the Forge app:
+4. Deploy and install the Forge app. For a live site, use the Forge `production` environment,
+   and set the API host's `FORGE_ENVIRONMENT_ID` to the production environment's ID:
 
    ```bash
    export CONFORGE_API_BASE_URL=https://<api-host>
    npm run forge:lint
-   npm run forge:deploy
-   forge install --product jira --site <your-site>.atlassian.net
+   npm run forge:deploy:production
+   forge install --environment production --product jira --site <your-site>.atlassian.net
    ```
+
+   `npm run forge:deploy` deploys to the `development` environment instead, for testing.
 
    After a deploy that adds scopes, run `forge install --upgrade` so an administrator can grant
    them.
 
-5. For judges, open the app's **Distribution** page in the Atlassian developer console, set the
+5. To let other sites install it, open the app's **Distribution** page in the Atlassian developer console, set the
    app to sharing, and copy the installation link.
 
-## 2. Create the demo data
+## 2. Set up a project
 
-Run the seed script with an API token for an account that can create issues in both projects
-([create an API token](https://id.atlassian.com/manage-profile/security/api-tokens)):
+1. Open the project and choose **Conforge** in the project sidebar. Select a version.
+2. Add the `conforge-required` label to the issues that verify the release, for example a
+   staging check. Until each one is Done, the release is blocked.
+3. Add a `conforge-area-<slug>` label, such as `conforge-area-payments`, to the release issues.
+   Later versions with the same label show the lessons recorded for this one.
+4. Link blocking issues with the standard **Blocks** link type, and link pull requests through
+   a connected development tool.
 
-```bash
-JIRA_SITE=https://<your-site>.atlassian.net \
-JIRA_EMAIL=<you@example.com> \
-JIRA_API_TOKEN=<token> \
-DEMO_PROJECT_KEY=PAY \
-DEMO_PLATFORM_PROJECT_KEY=PLAT \
-npm run demo:seed
-```
-
-Add `DEMO_PLATFORM_ASSIGNEE_ACCOUNT_ID=<account id>` to assign the platform blocker to a
-specific person, or `DEMO_ISSUE_TYPE=<name>` if your projects have no `Task` type. Use
-`npm run demo:seed -- --dry-run` to preview without credentials. You can run the script again
-safely: it reuses versions and issues it already created, which carry the `conforge-demo` label.
-
-The script creates:
-
-| Item                                                                                     | Purpose                                                                           |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Versions **Card Issuance 2.4**, **Card Issuance 2.5**, **Onboarding 1.0** in `PAY`       | The release under review, a later release in the same area, and an unrelated area |
-| `PAY` issue "Issue virtual cards…" on 2.4 with `conforge-area-card-issuance`             | Release work; link the demo pull request to this issue                            |
-| `PAY` issue "Staging verification…" on 2.4 with `conforge-required`                      | The required verification that blocks until it is Done                            |
-| `PLAT` issue "Raise the provider API rate limit…" that **blocks** the 2.4 issue          | A cross-project incoming blocker                                                  |
-| `PLAT` issue "Publish the card issuance metrics dashboard", **blocked by** the 2.4 issue | An outgoing link, which must not block the release                                |
-| `PAY` issue on 2.5 with `conforge-area-card-issuance`                                    | Shares the area tag, so the 2.4 lesson appears here                               |
-| `PAY` issue on Onboarding 1.0 with `conforge-area-onboarding`                            | An unrelated tag that must not show the 2.4 lesson                                |
-
-### Link a pull request
-
-Teamwork Graph only returns pull requests from a development tool connected to Jira. In a
-connected repository, open a pull request whose **branch name or title contains the key of the
-"Issue virtual cards…" issue**, for example `PAY-1-virtual-cards`. Leave it open for the first
-part of the walkthrough. It may take a few minutes before it appears in the issue's Development
-panel and in Teamwork Graph.
-
-## 3. Open Conforge
-
-Open the `PAY` project, then choose **Conforge** in the project sidebar. Select **Card Issuance
-2.4**. You should see:
-
-- **Blocked**, with the `PLAT` issue as an incoming blocker and the staging verification as an
-  incomplete required check
-- The open pull request as a review finding with a link to the repository
-- All four sources listed under coverage
-
-The outgoing `PLAT` dashboard link does not appear as a blocker.
+See [Supported rules](#supported-rules) for how each signal affects readiness.
 
 ## Use Conforge from an MCP client (optional)
 
@@ -154,20 +118,16 @@ act as that user.
 
 Readiness uses Jira status categories, so custom workflow status names work.
 
-## Reproduce on another release
+## Record decisions and outcomes
 
-1. Create a version in any project and add work items to it.
-2. Add `conforge-required` to at least one verification issue, and a `conforge-area-<slug>`
-   label to the release issues.
-3. Optionally, link an issue from another project with **Blocks**, and link a pull request.
-4. Open Conforge in that project and choose the version. Record a decision, mark the version as
-   released in Jira, then record the outcome. A later version with the same area label shows the
-   lesson.
+A project administrator records a Ship or Hold decision in Conforge. After the version is marked
+as released in Jira, record its rollout outcome. A later version with the same area label shows
+the lesson.
 
-## Verify on a test site
+## Verify after installing
 
 Some integration details cannot be confirmed from the documentation or unit tests. Check them
-once on the test site, both as an administrator and as a user with only Browse Projects:
+once after installing, both as an administrator and as a user with only Browse Projects:
 
 - [ ] The dashboard loads versions and assessments for the limited user. The limited user sees
       no decision or outcome form, and a direct `POST .../decisions` returns `403`.

@@ -4,8 +4,8 @@ Conforge is a Jira release-readiness and decision-history app. It combines Jira 
 work, blockers, required verification, linked pull requests, and prior rollout outcomes
 into a single review.
 
-To install Conforge on a Jira site, seed the demo data, and run the walkthrough, see
-[docs/INSTALL.md](docs/INSTALL.md) and [docs/DEMO.md](docs/DEMO.md). Codegeist submission text
+To install Conforge on a Jira site and set up a project for it, see
+[docs/INSTALL.md](docs/INSTALL.md). Codegeist submission text
 is in [docs/SUBMISSION.md](docs/SUBMISSION.md), and a Marketplace listing draft is in
 [docs/MARKETPLACE.md](docs/MARKETPLACE.md).
 
@@ -15,9 +15,7 @@ is in [docs/SUBMISSION.md](docs/SUBMISSION.md), and a Marketplace listing draft 
 - `apps/api` — remote Node.js API for integrations, business logic, and persistence.
 - `packages/contracts` — request and response contracts shared by the applications.
 - `packages/readiness` — deterministic release-readiness rules.
-- `scripts/seed-demo.mjs` — creates the demo versions, labelled issues, and Blocks links on a
-  Jira test site (`npm run demo:seed`).
-- `docs` — installation guide and demo walkthrough.
+- `docs` — installation guide, submission text, and Marketplace listing draft.
 - `tests` — repository-level tests.
 
 ## Requirements

@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+.git
+.env
+.env.*
+.forge
+.local
+apps/frontend/src
+tests
+docs
