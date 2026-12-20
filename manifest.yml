@@ -155,4 +155,4 @@ remotes:
 environment:
   variables:
     - key: CONFORGE_API_BASE_URL
-      default: https://api.example.com
+      default: https://conforge.floxera.xyz

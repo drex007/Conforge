@@ -5,7 +5,7 @@ must be done by the app owner in the Marketplace partner portal. Fill in the `TO
 
 ## Before submitting
 
-- [ ] Deploy to the Forge **production** environment: `forge deploy -e production`.
+- [x] Deploy to the Forge **production** environment: `npm run forge:deploy:production`.
 - [ ] Host the API on a production HTTPS domain with monitoring and backups. Set
       `CONFORGE_API_BASE_URL` for production. Because Conforge uses Forge Remote, the listing
       will not have the _Runs on Atlassian_ badge, and the privacy questionnaire must describe the

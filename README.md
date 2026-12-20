@@ -262,8 +262,10 @@ At the time of this setup, Forge CLI 16 requires Node.js `^22.23.4`, `^24.22.1`,
 `forge register` replaces the all-zero app ID in `manifest.yml` with the app ID owned by
 your Atlassian developer account. Do not run it again for an already registered app.
 
-Forge remotes require a publicly reachable HTTPS API. Set the manifest variable to the
-deployed API origin (without a trailing path), then lint and deploy:
+Forge remotes require a publicly reachable HTTPS API. `manifest.yml` defaults
+`CONFORGE_API_BASE_URL` to the production API, `https://conforge.floxera.xyz`. To point a
+deployment at another API, set the variable to that origin (without a trailing path) before
+linting and deploying:
 
 ```bash
 export CONFORGE_API_BASE_URL=https://api.your-domain.example
@@ -272,8 +274,8 @@ npm run forge:deploy
 forge install --product jira --site your-site.atlassian.net
 ```
 
-The checked-in `https://api.example.com` value is only a syntactically valid placeholder;
-it will not serve the app. The `read:jira-work` and `read:app-user-token` scopes provision
+For the live app, run `npm run forge:deploy:production` and install with
+`--environment production`. The `read:jira-work` and `read:app-user-token` scopes provision
 the user-authorized token that the remote API consumes. Teamwork Graph pull-request discovery
 also requires `read:graph:issue:jira` and `read:graph:pull-request:external`; deployment
 discovery requires `read:graph:deployment:external`. Reviewer names use
