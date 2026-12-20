@@ -11,9 +11,9 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
-    "forge:deploy": "npm run build && forge deploy",
-    "forge:deploy:production": "npm run build && forge deploy --environment production",
-    "forge:lint": "forge lint",
+    "forge:deploy": "npm run build && NODE_OPTIONS='--network-family-autoselection-attempt-timeout=5000 --dns-result-order=ipv4first' forge deploy",
+    "forge:deploy:production": "npm run build && NODE_OPTIONS='--network-family-autoselection-attempt-timeout=5000 --dns-result-order=ipv4first' forge deploy --environment production",
+    "forge:lint": "NODE_OPTIONS='--network-family-autoselection-attempt-timeout=5000 --dns-result-order=ipv4first' forge lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
