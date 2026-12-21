@@ -86,6 +86,7 @@ describe("Teamwork Graph deployment client", () => {
         },
       ],
       incompleteIssueCount: 0,
+      incompleteIssueIds: [],
       queriedIssueCount: 1,
       releaseIssueCount: 1,
     });

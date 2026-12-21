@@ -132,6 +132,8 @@ export interface LinkedDeployment {
 export interface LinkedDeploymentSnapshot {
   deployments: LinkedDeployment[];
   incompleteIssueCount: number;
+  /** Queried release issues whose deployments could not be fully verified. */
+  incompleteIssueIds: string[];
   queriedIssueCount: number;
   releaseIssueCount: number;
 }
@@ -415,6 +417,10 @@ export function createTeamworkGraphDeploymentClient(
         issueIds.length -
         queriedIssueIds.length +
         results.filter((result) => !result.complete).length,
+      incompleteIssueIds: [
+        ...queriedIssueIds.filter((_, index) => !results[index]?.complete),
+        ...issueIds.slice(queriedIssueIds.length),
+      ],
       queriedIssueCount: queriedIssueIds.length,
       releaseIssueCount: issueIds.length,
     };

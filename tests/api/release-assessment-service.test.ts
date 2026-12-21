@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createReleaseAssessmentService } from "../../apps/api/src/assessment/service.js";
 import { AppError } from "../../apps/api/src/errors/app-error.js";
 import type { JiraIncomingBlockerSnapshot } from "../../apps/api/src/jira/blockers.js";
+import type { DevelopmentSummary } from "../../apps/api/src/jira/development-summary.js";
 import type { JiraReleaseWorkSnapshot } from "../../apps/api/src/jira/release-work.js";
 import type { LinkedPullRequestSnapshot } from "../../apps/api/src/teamwork-graph/pull-requests.js";
 import type { StoredReleaseEvent } from "../../apps/api/src/release-events/store.js";
@@ -35,6 +36,7 @@ const releaseWork: JiraReleaseWorkSnapshot = {
 const emptyDeployments = {
   deployments: [],
   incompleteIssueCount: 0,
+  incompleteIssueIds: [],
   queriedIssueCount: 1,
   releaseIssueCount: 1,
 };
@@ -47,6 +49,7 @@ const emptyBlockers: JiraIncomingBlockerSnapshot = {
 
 const mergedPullRequest: LinkedPullRequestSnapshot = {
   incompleteIssueCount: 0,
+  incompleteIssueIds: [],
   pullRequests: [
     {
       displayId: "#1",
@@ -189,6 +192,139 @@ describe("release assessment service", () => {
     await expect(loadAssessment(serviceInput)).rejects.toBe(error);
     expect(resolveJiraIncomingBlockers).not.toHaveBeenCalled();
     expect(loadLinkedPullRequests).not.toHaveBeenCalled();
+  });
+
+  describe("Jira development summary fallback", () => {
+    const graphCouldNotLoad = {
+      pullRequests: {
+        ...mergedPullRequest,
+        incompleteIssueCount: 1,
+        incompleteIssueIds: ["30001"],
+        pullRequests: [],
+      },
+      deployments: { ...emptyDeployments, incompleteIssueCount: 1, incompleteIssueIds: ["30001"] },
+    };
+
+    function serviceWith(summary: DevelopmentSummary | undefined) {
+      const loadDevelopmentSummaries = vi.fn(
+        async () => new Map(summary ? [["30001", summary]] : []),
+      );
+      const loadAssessment = createReleaseAssessmentService({
+        loadDevelopmentSummaries,
+        loadJiraReleaseWork: vi.fn(async () => releaseWork),
+        loadLinkedDeployments: vi.fn(async () => graphCouldNotLoad.deployments),
+        loadLinkedPullRequests: vi.fn(async () => graphCouldNotLoad.pullRequests),
+        resolveJiraIncomingBlockers: vi.fn(async () => emptyBlockers),
+      });
+      return { loadAssessment, loadDevelopmentSummaries };
+    }
+
+    function coverageOf(
+      assessment: Awaited<ReturnType<ReturnType<typeof createReleaseAssessmentService>>>,
+      source: string,
+    ) {
+      return assessment.coverage.find((entry) => entry.source === source);
+    }
+
+    it("verifies issues the Graph could not return from Jira's development summary", async () => {
+      const { loadAssessment, loadDevelopmentSummaries } = serviceWith({
+        deployments: { count: 1, successfulCount: 1 },
+        pullRequests: { count: 2, state: "MERGED", stateCount: 2 },
+      });
+
+      const assessment = await loadAssessment(serviceInput);
+
+      expect(releaseAssessmentSchema.parse(assessment)).toEqual(assessment);
+      expect(loadDevelopmentSummaries).toHaveBeenCalledWith({
+        apiBaseUrl: serviceInput.apiBaseUrl,
+        issueIds: ["30001"],
+        userToken: "jira-user-token",
+      });
+      expect(assessment.readiness).toBe("READY");
+      expect(coverageOf(assessment, "TEAMWORK_GRAPH_PULL_REQUESTS")).toMatchObject({
+        status: "COMPLETE",
+        summary: expect.stringContaining("checked with Jira's development summary"),
+      });
+      expect(coverageOf(assessment, "TEAMWORK_GRAPH_DEPLOYMENTS")).toMatchObject({
+        status: "COMPLETE",
+      });
+    });
+
+    it("turns an open pull request into a review finding that links to the work item", async () => {
+      const { loadAssessment } = serviceWith({
+        deployments: { count: 0, successfulCount: 0 },
+        pullRequests: { count: 2, state: "OPEN", stateCount: 1 },
+      });
+
+      const assessment = await loadAssessment(serviceInput);
+
+      expect(assessment.readiness).toBe("NEEDS_REVIEW");
+      expect(assessment.findings).toEqual([
+        expect.objectContaining({
+          ruleId: "graph.pull_request.active",
+          severity: "REVIEW",
+        }),
+      ]);
+      expect(JSON.stringify(assessment.findings)).toContain(
+        "https://conforge-test.atlassian.net/browse/PAY-1",
+      );
+    });
+
+    it("leaves evidence unverified when the summary cannot settle it", async () => {
+      const { loadAssessment } = serviceWith({
+        deployments: { count: 2, successfulCount: 1 },
+        pullRequests: { count: 1, state: null, stateCount: 1 },
+      });
+
+      const assessment = await loadAssessment(serviceInput);
+
+      expect(assessment.readiness).toBe("NEEDS_REVIEW");
+      expect(coverageOf(assessment, "TEAMWORK_GRAPH_PULL_REQUESTS")?.status).toBe("INCOMPLETE");
+      expect(coverageOf(assessment, "TEAMWORK_GRAPH_DEPLOYMENTS")?.status).toBe("INCOMPLETE");
+    });
+
+    it("verifies an issue beyond the Graph scan cap without inconsistent counts", async () => {
+      const loadAssessment = createReleaseAssessmentService({
+        loadDevelopmentSummaries: vi.fn(
+          async () =>
+            new Map([
+              [
+                "30001",
+                {
+                  deployments: { count: 0, successfulCount: 0 },
+                  pullRequests: { count: 1, state: "MERGED" as const, stateCount: 1 },
+                },
+              ],
+            ]),
+        ),
+        loadJiraReleaseWork: vi.fn(async () => releaseWork),
+        loadLinkedDeployments: vi.fn(async () => ({
+          ...emptyDeployments,
+          incompleteIssueCount: 1,
+          incompleteIssueIds: ["30001"],
+          queriedIssueCount: 0,
+        })),
+        loadLinkedPullRequests: vi.fn(async () => ({
+          ...mergedPullRequest,
+          incompleteIssueCount: 1,
+          incompleteIssueIds: ["30001"],
+          pullRequests: [],
+          queriedIssueCount: 0,
+        })),
+        resolveJiraIncomingBlockers: vi.fn(async () => emptyBlockers),
+      });
+
+      await expect(loadAssessment(serviceInput)).resolves.toMatchObject({ readiness: "READY" });
+    });
+
+    it("keeps the Graph result when the summary is unavailable", async () => {
+      const { loadAssessment } = serviceWith(undefined);
+
+      const assessment = await loadAssessment(serviceInput);
+
+      expect(coverageOf(assessment, "TEAMWORK_GRAPH_PULL_REQUESTS")?.status).toBe("INCOMPLETE");
+      expect(coverageOf(assessment, "TEAMWORK_GRAPH_DEPLOYMENTS")?.status).toBe("INCOMPLETE");
+    });
   });
 });
 

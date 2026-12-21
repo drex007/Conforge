@@ -20,6 +20,7 @@ import { createPostgresReleaseEventStore } from "./release-events/store.js";
 import { buildServer } from "./server.js";
 import { createTeamworkGraphDeploymentClient } from "./teamwork-graph/deployments.js";
 import { createTeamworkGraphPullRequestClient } from "./teamwork-graph/pull-requests.js";
+import { createJiraDevelopmentSummaryClient } from "./jira/development-summary.js";
 import type { ReportTeamworkGraphIncomplete } from "./teamwork-graph/shared.js";
 
 const environment = parseEnvironment();
@@ -31,6 +32,11 @@ const reportTeamworkGraphIncomplete: ReportTeamworkGraphIncomplete = (evidence) 
 };
 const releaseEventStore = createPostgresReleaseEventStore(database);
 const loadReleaseAssessment = createReleaseAssessmentService({
+  loadDevelopmentSummaries: createJiraDevelopmentSummaryClient({
+    onRawSummary: (issueId, raw) => {
+      server.log.info({ developmentSummary: { issueId, raw } }, "Jira development summary");
+    },
+  }),
   loadJiraReleaseWork,
   loadLinkedDeployments: createTeamworkGraphDeploymentClient({
     onIncomplete: reportTeamworkGraphIncomplete,

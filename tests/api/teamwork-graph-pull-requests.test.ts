@@ -115,6 +115,7 @@ describe("Teamwork Graph pull request client", () => {
       loadPullRequests({ ...baseInput, releaseWork: releaseWork(["30001", "30002"]) }),
     ).resolves.toEqual({
       incompleteIssueCount: 0,
+      incompleteIssueIds: [],
       pullRequests: [
         {
           displayId: "#1",
@@ -230,6 +231,7 @@ describe("Teamwork Graph pull request client", () => {
 
     expect(result).toEqual({
       incompleteIssueCount: 3,
+      incompleteIssueIds: ["30001", "30002", "30003"],
       pullRequests: [],
       queriedIssueCount: 3,
       releaseIssueCount: 3,
@@ -328,6 +330,7 @@ describe("Teamwork Graph pull request client", () => {
       }),
     ).resolves.toEqual({
       incompleteIssueCount: 1,
+      incompleteIssueIds: ["30003"],
       pullRequests: [],
       queriedIssueCount: 2,
       releaseIssueCount: 3,
@@ -383,6 +386,7 @@ describe("Teamwork Graph pull request client", () => {
     await expect(loadPullRequests({ ...baseInput, releaseWork: releaseWork([]) })).resolves.toEqual(
       {
         incompleteIssueCount: 0,
+        incompleteIssueIds: [],
         pullRequests: [],
         queriedIssueCount: 0,
         releaseIssueCount: 0,

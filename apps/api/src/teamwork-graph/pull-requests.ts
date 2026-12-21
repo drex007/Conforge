@@ -117,6 +117,8 @@ export interface LinkedPullRequest {
 
 export interface LinkedPullRequestSnapshot {
   incompleteIssueCount: number;
+  /** Queried release issues whose pull requests could not be fully verified. */
+  incompleteIssueIds: string[];
   pullRequests: LinkedPullRequest[];
   queriedIssueCount: number;
   releaseIssueCount: number;
@@ -417,6 +419,10 @@ export function createTeamworkGraphPullRequestClient(
         issueIds.length -
         queriedIssueIds.length +
         issueResults.filter((result) => !result.complete).length,
+      incompleteIssueIds: [
+        ...queriedIssueIds.filter((_, index) => !issueResults[index]?.complete),
+        ...issueIds.slice(queriedIssueIds.length),
+      ],
       pullRequests: [...pullRequestsById.values()],
       queriedIssueCount: queriedIssueIds.length,
       releaseIssueCount: issueIds.length,

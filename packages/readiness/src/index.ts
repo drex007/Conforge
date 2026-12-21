@@ -49,6 +49,8 @@ export interface LinkedDeploymentEvidence {
 
 export interface EvaluateLinkedDeploymentRulesInput {
   deployments: LinkedDeploymentEvidence[];
+  /** Release issues whose evidence came from Jira's development summary instead of the Graph. */
+  fallbackIssueCount?: number;
   incompleteIssueCount: number;
   queriedIssueCount: number;
   releaseIssueCount: number;
@@ -107,6 +109,8 @@ export interface EvaluateJiraIncomingBlockerRulesInput {
 }
 
 export interface EvaluateLinkedPullRequestRulesInput {
+  /** Release issues whose evidence came from Jira's development summary instead of the Graph. */
+  fallbackIssueCount?: number;
   incompleteIssueCount: number;
   pullRequests: LinkedPullRequestEvidence[];
   queriedIssueCount: number;
@@ -249,6 +253,25 @@ function blockerCoverageSummary(verifiedCount: number, unverifiedCount: number):
   }
 
   return `${verifiedCount} incoming blocker target${verifiedCount === 1 ? "" : "s"} verified`;
+}
+
+function fallbackSuffix(fallbackIssueCount: number | undefined): string {
+  if (!fallbackIssueCount) {
+    return "";
+  }
+
+  return `; ${fallbackIssueCount} release issue${fallbackIssueCount === 1 ? "" : "s"} checked with Jira's development summary`;
+}
+
+function assertFallbackCount(fallbackIssueCount: number | undefined, releaseIssueCount: number) {
+  if (
+    fallbackIssueCount !== undefined &&
+    (!Number.isInteger(fallbackIssueCount) ||
+      fallbackIssueCount < 0 ||
+      fallbackIssueCount > releaseIssueCount)
+  ) {
+    throw new TypeError("Fallback evidence counts are inconsistent");
+  }
 }
 
 function pullRequestCoverageSummary(
@@ -458,10 +481,13 @@ export function evaluateLinkedPullRequestRules(
     input.releaseIssueCount < 0 ||
     input.queriedIssueCount > input.releaseIssueCount ||
     input.incompleteIssueCount > input.releaseIssueCount ||
-    input.incompleteIssueCount < input.releaseIssueCount - input.queriedIssueCount
+    input.incompleteIssueCount + (input.fallbackIssueCount ?? 0) <
+      input.releaseIssueCount - input.queriedIssueCount
   ) {
     throw new TypeError("Linked pull request evidence counts are inconsistent");
   }
+
+  assertFallbackCount(input.fallbackIssueCount, input.releaseIssueCount);
 
   const activeStatuses = new Set<LinkedPullRequestStatus>(["DRAFT", "OPEN", "UNKNOWN"]);
   const findings: ReadinessFinding[] = input.pullRequests
@@ -489,7 +515,9 @@ export function evaluateLinkedPullRequestRules(
         checkedItemCount: input.pullRequests.length,
         source: "TEAMWORK_GRAPH_PULL_REQUESTS",
         status: input.incompleteIssueCount > 0 ? "INCOMPLETE" : "COMPLETE",
-        summary: pullRequestCoverageSummary(input.pullRequests.length, input.incompleteIssueCount),
+        summary:
+          pullRequestCoverageSummary(input.pullRequests.length, input.incompleteIssueCount) +
+          fallbackSuffix(input.fallbackIssueCount),
       },
     ],
     findings: findings.sort(compareFindings),
@@ -568,6 +596,8 @@ export function evaluateLinkedDeploymentRules(
     throw new TypeError("Linked deployment evidence counts are inconsistent");
   }
 
+  assertFallbackCount(input.fallbackIssueCount, input.releaseIssueCount);
+
   const latestByEnvironment = new Map<string, LinkedDeploymentEvidence>();
 
   for (const deployment of [...input.deployments].sort(compareDeploymentsNewestFirst)) {
@@ -611,11 +641,12 @@ export function evaluateLinkedDeploymentRules(
         checkedItemCount: input.deployments.length,
         source: "TEAMWORK_GRAPH_DEPLOYMENTS",
         status: input.incompleteIssueCount > 0 ? "INCOMPLETE" : "COMPLETE",
-        summary: deploymentCoverageSummary(
-          input.deployments.length,
-          input.incompleteIssueCount,
-          latestProduction,
-        ),
+        summary:
+          deploymentCoverageSummary(
+            input.deployments.length,
+            input.incompleteIssueCount,
+            latestProduction,
+          ) + fallbackSuffix(input.fallbackIssueCount),
       },
     ],
     findings: findings.sort(compareFindings),
