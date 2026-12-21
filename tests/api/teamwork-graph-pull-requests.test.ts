@@ -281,6 +281,39 @@ describe("Teamwork Graph pull request client", () => {
     expect(JSON.stringify(onIncomplete.mock.calls)).not.toContain(baseInput.userToken);
   });
 
+  it("keeps resolvable pull requests when Teamwork Graph returns null edges", async () => {
+    const fetchGraph = vi.fn<TeamworkGraphFetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              jiraWorkItemLinkedExternalPullRequests: {
+                edges: [null, { node: pullRequestNode("1") }],
+                pageInfo: { endCursor: null, hasNextPage: false },
+              },
+            },
+            errors: [{ message: "Not permitted to view this pull request" }],
+          }),
+          { headers: { "content-type": "application/json" }, status: 200 },
+        ),
+    );
+    const onIncomplete = vi.fn();
+    const loadPullRequests = createTeamworkGraphPullRequestClient({
+      fetch: fetchGraph,
+      onIncomplete,
+    });
+
+    const result = await loadPullRequests({ ...baseInput, releaseWork: releaseWork(["30001"]) });
+
+    expect(result.incompleteIssueCount).toBe(1);
+    expect(result.pullRequests).toHaveLength(1);
+    expect(onIncomplete.mock.calls.map(([evidence]) => evidence.reason)).toEqual([
+      "GRAPHQL_ERRORS",
+      "INVALID_NODE",
+    ]);
+    expect(onIncomplete.mock.calls[0]?.[0].detail).toContain("Not permitted");
+  });
+
   it("marks release issues beyond the scan cap as incomplete without querying them", async () => {
     const fetchGraph = vi.fn<TeamworkGraphFetch>(async () => graphResponse([]));
     const loadPullRequests = createTeamworkGraphPullRequestClient({

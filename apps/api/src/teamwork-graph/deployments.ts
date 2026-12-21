@@ -89,7 +89,9 @@ const deploymentNodeSchema = z
 
 const connectionSchema = z
   .object({
-    edges: z.array(z.object({ node: z.unknown() }).passthrough()),
+    // Teamwork Graph returns a null edge when it cannot resolve one linked item, for example
+    // because of a permission check; the reason is in the response's `errors`.
+    edges: z.array(z.object({ node: z.unknown() }).passthrough().nullable()),
     pageInfo: z
       .object({
         endCursor: nonEmptyString.nullable().optional(),
@@ -250,7 +252,12 @@ async function loadPage(
     );
 
     if (!connection.success) {
-      fail("INVALID_CONNECTION", { detail: describeGraphDetail(connection.error.issues) });
+      fail("INVALID_CONNECTION", {
+        detail: describeGraphDetail({
+          errors: graphResponse.data.errors ?? [],
+          issues: connection.error.issues,
+        }),
+      });
       return null;
     }
 
@@ -262,6 +269,12 @@ async function loadPage(
     }
 
     for (const edge of connection.data.edges) {
+      if (!edge) {
+        fail("INVALID_NODE", { detail: "Teamwork Graph returned a null edge" });
+        complete = false;
+        continue;
+      }
+
       const node = deploymentNodeSchema.safeParse(edge.node);
 
       if (!node.success) {
