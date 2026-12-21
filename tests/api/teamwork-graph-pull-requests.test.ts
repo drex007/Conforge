@@ -152,7 +152,7 @@ describe("Teamwork Graph pull request client", () => {
       method: "POST",
     });
     expect(JSON.parse(String(init?.body))).toEqual({
-      operationName: "ConforgeLinkedPullRequests",
+      operationName: "conforge_linkedPullRequests",
       query: LINKED_PULL_REQUESTS_QUERY,
       variables: {
         after: null,
@@ -260,21 +260,21 @@ describe("Teamwork Graph pull request client", () => {
       {
         detail: "scope not granted",
         issueId: "30001",
-        operation: "ConforgeLinkedPullRequests",
+        operation: "conforge_linkedPullRequests",
         reason: "HTTP_ERROR",
         status: 403,
       },
       {
         detail: "connect ETIMEDOUT",
         issueId: "30002",
-        operation: "ConforgeLinkedPullRequests",
+        operation: "conforge_linkedPullRequests",
         reason: "REQUEST_FAILED",
       },
-      { issueId: "30003", operation: "ConforgeLinkedPullRequests", reason: "INVALID_RESPONSE" },
+      { issueId: "30003", operation: "conforge_linkedPullRequests", reason: "INVALID_RESPONSE" },
       {
         detail: '[{"message":"provider not linked"}]',
         issueId: "30004",
-        operation: "ConforgeLinkedPullRequests",
+        operation: "conforge_linkedPullRequests",
         reason: "GRAPHQL_ERRORS",
       },
     ]);

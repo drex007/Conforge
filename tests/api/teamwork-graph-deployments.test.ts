@@ -180,7 +180,7 @@ describe("Teamwork Graph deployment client", () => {
     expect(onIncomplete).toHaveBeenCalledWith({
       detail: "Unauthorized",
       issueId: "30001",
-      operation: "ConforgeLinkedDeployments",
+      operation: "conforge_linkedDeployments",
       reason: "HTTP_ERROR",
       status: 401,
     });

@@ -18,7 +18,7 @@ const DEFAULT_MAX_ISSUES = 100;
 const DEFAULT_MAX_PAGES_PER_ISSUE = 10;
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 
-export const LINKED_DEPLOYMENTS_QUERY = `query ConforgeLinkedDeployments($id: ID!, $first: Int!, $after: String) {
+export const LINKED_DEPLOYMENTS_QUERY = `query conforge_linkedDeployments($id: ID!, $first: Int!, $after: String) {
   jiraWorkItemLinkedExternalDeployments(id: $id, first: $first, after: $after) {
     edges {
       node {
@@ -205,10 +205,10 @@ async function loadPage(
     const fail = (
       reason: Parameters<ReportTeamworkGraphIncomplete>[0]["reason"],
       extra: { detail?: string; status?: number } = {},
-    ) => report({ issueId, operation: "ConforgeLinkedDeployments", reason, ...extra });
+    ) => report({ issueId, operation: "conforge_linkedDeployments", reason, ...extra });
     const response = await fetchGraph(endpoint, {
       body: JSON.stringify({
-        operationName: "ConforgeLinkedDeployments",
+        operationName: "conforge_linkedDeployments",
         query: LINKED_DEPLOYMENTS_QUERY,
         variables: {
           after: after ?? null,
@@ -289,7 +289,7 @@ async function loadPage(
     report({
       detail: error instanceof Error ? error.message : String(error),
       issueId,
-      operation: "ConforgeLinkedDeployments",
+      operation: "conforge_linkedDeployments",
       reason: "REQUEST_FAILED",
     });
     return null;
