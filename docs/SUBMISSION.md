@@ -1,17 +1,17 @@
 # Codegeist 2026 submission: Conforge
 
-Copy these sections into the Devpost form. Replace every `TODO` before submitting.
+Copy these sections into the Devpost form. Replace every `TODO` before submitting. Judges' testing steps are in the README.
 
 | Field             | Value                                                                                                                                                                                                                   |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Project name      | Conforge                                                                                                                                                                                                                |
 | Tagline           | Jira release readiness and decision history                                                                                                                                                                             |
 | Category          | **Apps for Software Teams**                                                                                                                                                                                             |
-| Bonus prizes      | Best Agents (Rovo), Best app with Atlassian MCP, Best app with Teamwork Graph integration. Check the official rules for how many bonus prizes one submission can win, and list the bonuses in that order of preference. |
-| Installation link | TODO: Forge sharing link from the developer console Distribution page                                                                                                                                                   |
+| Bonus prizes      | Best app with Teamwork Graph integration, Best app with Atlassian MCP, Best Agents (Rovo). Check the official rules for how many bonus prizes one submission can win, and list the bonuses in that order of preference. |
+| Installation link | See the Install section of the README (the full link is longer than some form fields allow)                                                                                                                             |
 | Demo video        | TODO: public YouTube URL, under 5 minutes                                                                                                                                                                               |
-| Setup guide       | `docs/INSTALL.md` in the repository                                                                                                                                                                                     |
-| Repository        | TODO: public repository URL                                                                                                                                                                                             |
+| Testing steps     | README, "Test Conforge step by step": https://github.com/drex007/Conforge#test-conforge-step-by-step                                                                                                                    |
+| Repository        | https://github.com/drex007/Conforge                                                                                                                                                                                     |
 
 ## Inspiration
 
@@ -57,7 +57,8 @@ Jira permissions.
 - **Teamwork Graph:** the curated `jiraWorkItemLinkedExternalPullRequests` and
   `jiraWorkItemLinkedExternalDeployments` queries, using issue ARIs. They run with bounded
   concurrency and paging. Partial GraphQL errors and scan limits become _incomplete coverage_,
-  never a false Ready.
+  never a false Ready. When the Graph returns null entries for a work item, Conforge falls back to
+  Jira's Development summary for it and says so in the coverage panel.
 - **Rovo:** a `rovo:agent` with two read-only `action` modules backed by Forge Remote endpoints.
   The dashboard opens the agent through the Rovo bridge with the release pre-filled.
 - **MCP:** a `rovo:mcp` module exposes the same actions as MCP tools, with the `app.rovo`
@@ -65,7 +66,7 @@ Jira permissions.
 - **Storage:** an append-only PostgreSQL event log with sequential revisions, idempotent request
   IDs, and optimistic concurrency. It stores only project-visible notes and area tags. Raw issue,
   pull request, and Graph data is never stored.
-- About 250 automated tests cover the rules, adapters, permissions, concurrency, the UI, and
+- About 270 automated tests cover the rules, adapters, permissions, concurrency, the UI, and
   manifest consistency.
 
 ## How it meets the technology requirement
