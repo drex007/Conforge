@@ -6,6 +6,31 @@ export const TEAMWORK_GRAPH_URL = "https://api.atlassian.com/graphql/twg";
 
 export type TeamworkGraphFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
+/** Why one Teamwork Graph page could not be fully verified. Never contains tokens. */
+export interface TeamworkGraphIncompleteEvidence {
+  detail?: string;
+  issueId: string;
+  operation: string;
+  reason:
+    | "GRAPHQL_ERRORS"
+    | "HTTP_ERROR"
+    | "INVALID_CONNECTION"
+    | "INVALID_NODE"
+    | "INVALID_RESPONSE"
+    | "REQUEST_FAILED";
+  status?: number;
+}
+
+export type ReportTeamworkGraphIncomplete = (evidence: TeamworkGraphIncompleteEvidence) => void;
+
+const MAX_DETAIL_LENGTH = 500;
+
+/** Shortens GraphQL errors or response text so logs show the cause without whole payloads. */
+export function describeGraphDetail(value: unknown): string {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.length > MAX_DETAIL_LENGTH ? `${text.slice(0, MAX_DETAIL_LENGTH)}…` : text;
+}
+
 export function positiveInteger(value: number, optionName: string): number {
   if (!Number.isInteger(value) || value < 1) {
     throw new RangeError(`${optionName} must be a positive integer`);

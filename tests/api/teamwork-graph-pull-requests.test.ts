@@ -237,6 +237,50 @@ describe("Teamwork Graph pull request client", () => {
     expect(JSON.stringify(result)).not.toContain("private network detail");
   });
 
+  it("reports why each issue's evidence is incomplete to the diagnostic hook", async () => {
+    const fetchGraph = vi
+      .fn<TeamworkGraphFetch>()
+      .mockResolvedValueOnce(new Response("scope not granted", { status: 403 }))
+      .mockRejectedValueOnce(new Error("connect ETIMEDOUT"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: null }), { status: 200 }))
+      .mockResolvedValueOnce(graphResponse([], { errors: [{ message: "provider not linked" }] }));
+    const onIncomplete = vi.fn();
+    const loadPullRequests = createTeamworkGraphPullRequestClient({
+      concurrency: 1,
+      fetch: fetchGraph,
+      onIncomplete,
+    });
+
+    await loadPullRequests({
+      ...baseInput,
+      releaseWork: releaseWork(["30001", "30002", "30003", "30004"]),
+    });
+
+    expect(onIncomplete.mock.calls.map(([evidence]) => evidence)).toEqual([
+      {
+        detail: "scope not granted",
+        issueId: "30001",
+        operation: "ConforgeLinkedPullRequests",
+        reason: "HTTP_ERROR",
+        status: 403,
+      },
+      {
+        detail: "connect ETIMEDOUT",
+        issueId: "30002",
+        operation: "ConforgeLinkedPullRequests",
+        reason: "REQUEST_FAILED",
+      },
+      { issueId: "30003", operation: "ConforgeLinkedPullRequests", reason: "INVALID_RESPONSE" },
+      {
+        detail: '[{"message":"provider not linked"}]',
+        issueId: "30004",
+        operation: "ConforgeLinkedPullRequests",
+        reason: "GRAPHQL_ERRORS",
+      },
+    ]);
+    expect(JSON.stringify(onIncomplete.mock.calls)).not.toContain(baseInput.userToken);
+  });
+
   it("marks release issues beyond the scan cap as incomplete without querying them", async () => {
     const fetchGraph = vi.fn<TeamworkGraphFetch>(async () => graphResponse([]));
     const loadPullRequests = createTeamworkGraphPullRequestClient({

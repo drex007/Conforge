@@ -168,4 +168,21 @@ describe("Teamwork Graph deployment client", () => {
       releaseIssueCount: 2,
     });
   });
+
+  it("reports an HTTP failure to the diagnostic hook and marks the issue incomplete", async () => {
+    const onIncomplete = vi.fn();
+    const load = createTeamworkGraphDeploymentClient({
+      fetch: vi.fn(async () => new Response("Unauthorized", { status: 401 })),
+      onIncomplete,
+    });
+
+    await expect(load(input(["30001"]))).resolves.toMatchObject({ incompleteIssueCount: 1 });
+    expect(onIncomplete).toHaveBeenCalledWith({
+      detail: "Unauthorized",
+      issueId: "30001",
+      operation: "ConforgeLinkedDeployments",
+      reason: "HTTP_ERROR",
+      status: 401,
+    });
+  });
 });

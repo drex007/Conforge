@@ -5,7 +5,9 @@ import {
   httpsEndpoint,
   issueAri,
   mapWithConcurrency,
+  describeGraphDetail,
   positiveInteger,
+  type ReportTeamworkGraphIncomplete,
   TEAMWORK_GRAPH_URL,
   type TeamworkGraphFetch,
 } from "./shared.js";
@@ -148,6 +150,8 @@ export interface TeamworkGraphDeploymentClientOptions {
   fetch?: TeamworkGraphFetch;
   maxIssues?: number;
   maxPagesPerIssue?: number;
+  /** Called with the cause whenever a page cannot be fully verified. */
+  onIncomplete?: ReportTeamworkGraphIncomplete;
   requestTimeoutMs?: number;
 }
 
@@ -195,8 +199,13 @@ async function loadPage(
   issueId: string,
   after: string | undefined,
   requestTimeoutMs: number,
+  report: ReportTeamworkGraphIncomplete,
 ): Promise<DeploymentPage | null> {
   try {
+    const fail = (
+      reason: Parameters<ReportTeamworkGraphIncomplete>[0]["reason"],
+      extra: { detail?: string; status?: number } = {},
+    ) => report({ issueId, operation: "ConforgeLinkedDeployments", reason, ...extra });
     const response = await fetchGraph(endpoint, {
       body: JSON.stringify({
         operationName: "ConforgeLinkedDeployments",
@@ -218,12 +227,21 @@ async function loadPage(
     });
 
     if (!response.ok) {
+      fail("HTTP_ERROR", {
+        detail: describeGraphDetail(await response.text().catch(() => "")),
+        status: response.status,
+      });
       return null;
     }
 
     const graphResponse = graphResponseSchema.safeParse(await response.json());
 
     if (!graphResponse.success || !graphResponse.data.data) {
+      fail("INVALID_RESPONSE", {
+        ...(graphResponse.success && graphResponse.data.errors?.length
+          ? { detail: describeGraphDetail(graphResponse.data.errors) }
+          : {}),
+      });
       return null;
     }
 
@@ -232,16 +250,22 @@ async function loadPage(
     );
 
     if (!connection.success) {
+      fail("INVALID_CONNECTION", { detail: describeGraphDetail(connection.error.issues) });
       return null;
     }
 
     const deployments: LinkedDeployment[] = [];
     let complete = !graphResponse.data.errors?.length;
 
+    if (!complete) {
+      fail("GRAPHQL_ERRORS", { detail: describeGraphDetail(graphResponse.data.errors) });
+    }
+
     for (const edge of connection.data.edges) {
       const node = deploymentNodeSchema.safeParse(edge.node);
 
       if (!node.success) {
+        fail("INVALID_NODE", { detail: describeGraphDetail(node.error.issues) });
         complete = false;
         continue;
       }
@@ -261,7 +285,13 @@ async function loadPage(
       ...(endCursor ? { endCursor } : {}),
       hasNextPage: connection.data.pageInfo.hasNextPage,
     };
-  } catch {
+  } catch (error) {
+    report({
+      detail: error instanceof Error ? error.message : String(error),
+      issueId,
+      operation: "ConforgeLinkedDeployments",
+      reason: "REQUEST_FAILED",
+    });
     return null;
   }
 }
@@ -273,6 +303,7 @@ async function loadIssueDeployments(
   issueId: string,
   maxPages: number,
   requestTimeoutMs: number,
+  report: ReportTeamworkGraphIncomplete,
 ): Promise<{ complete: boolean; deployments: LinkedDeployment[] }> {
   const deployments: LinkedDeployment[] = [];
   const cursors = new Set<string>();
@@ -280,7 +311,15 @@ async function loadIssueDeployments(
   let complete = true;
 
   for (let pageNumber = 0; pageNumber < maxPages; pageNumber += 1) {
-    const page = await loadPage(fetchGraph, endpoint, input, issueId, after, requestTimeoutMs);
+    const page = await loadPage(
+      fetchGraph,
+      endpoint,
+      input,
+      issueId,
+      after,
+      requestTimeoutMs,
+      report,
+    );
 
     if (!page) {
       return { complete: false, deployments };
@@ -324,6 +363,7 @@ export function createTeamworkGraphDeploymentClient(
     options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
     "requestTimeoutMs",
   );
+  const report: ReportTeamworkGraphIncomplete = options.onIncomplete ?? (() => undefined);
 
   return async (input) => {
     const issueIds = input.releaseWork.issues.map((issue) => issue.id);
@@ -336,6 +376,7 @@ export function createTeamworkGraphDeploymentClient(
         issueId,
         maxPagesPerIssue,
         requestTimeoutMs,
+        report,
       ),
     );
     const deploymentsById = new Map<string, LinkedDeployment>();

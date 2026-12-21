@@ -20,16 +20,24 @@ import { createPostgresReleaseEventStore } from "./release-events/store.js";
 import { buildServer } from "./server.js";
 import { createTeamworkGraphDeploymentClient } from "./teamwork-graph/deployments.js";
 import { createTeamworkGraphPullRequestClient } from "./teamwork-graph/pull-requests.js";
+import type { ReportTeamworkGraphIncomplete } from "./teamwork-graph/shared.js";
 
 const environment = parseEnvironment();
 const pool = createDatabasePool(environment.DATABASE_URL);
 const database = createDatabase(pool);
 const loadJiraReleaseWork = createJiraReleaseWorkClient();
+const reportTeamworkGraphIncomplete: ReportTeamworkGraphIncomplete = (evidence) => {
+  server.log.warn({ teamworkGraph: evidence }, "Teamwork Graph evidence incomplete");
+};
 const releaseEventStore = createPostgresReleaseEventStore(database);
 const loadReleaseAssessment = createReleaseAssessmentService({
   loadJiraReleaseWork,
-  loadLinkedDeployments: createTeamworkGraphDeploymentClient(),
-  loadLinkedPullRequests: createTeamworkGraphPullRequestClient(),
+  loadLinkedDeployments: createTeamworkGraphDeploymentClient({
+    onIncomplete: reportTeamworkGraphIncomplete,
+  }),
+  loadLinkedPullRequests: createTeamworkGraphPullRequestClient({
+    onIncomplete: reportTeamworkGraphIncomplete,
+  }),
   onHistoryError: (error) => {
     server.log.error({ err: error }, "Historical outcome lookup failed");
   },
